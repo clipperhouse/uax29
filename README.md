@@ -64,4 +64,4 @@ for tokens.Next() {                     // Next() returns true until end of data
 
 [Java](https://lucene.apache.org/core/6_5_0/core/org/apache/lucene/analysis/standard/StandardTokenizer.html)
 
-[Python](https://uniseg-python.readthedocs.io/en/latest/)
+[Python](https://uniseg-py.readthedocs.io/en/stable/)
