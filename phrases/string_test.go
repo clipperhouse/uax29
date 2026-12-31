@@ -2,6 +2,7 @@ package phrases_test
 
 import (
 	"bytes"
+	"reflect"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -515,6 +516,46 @@ func BenchmarkStringASCII(b *testing.B) {
 		for tokens.Next() {
 			_ = tokens.Value()
 			c++
+		}
+	}
+}
+
+func TestStringTruncatedAtEOF(t *testing.T) {
+	t.Parallel()
+
+	// An incomplete rune at the end of input should not absorb its neighbors
+	tests := []struct {
+		input    string
+		expected []string
+	}{
+		{"abc\xc3", []string{"abc", "\xc3"}},
+		{"a b\xc3", []string{"a b", "\xc3"}},
+		{"abc\xe2\x82", []string{"abc", "\xe2\x82"}},
+		{"a\xf0bc", []string{"a", "\xf0", "bc"}},
+		{"\xf0 b", []string{"\xf0", " b"}},
+		{"ab\xe2\n", []string{"ab", "\xe2", "\n"}},
+		{"\xf0\x9f\x98", []string{"\xf0\x9f\x98"}},
+		{"\xf0\u0301", []string{"\xf0\u0301"}}, // WB4
+	}
+
+	for _, test := range tests {
+		var got []string
+		tokens := phrases.FromString(test.input)
+		for tokens.Next() {
+			got = append(got, tokens.Value())
+		}
+		if !reflect.DeepEqual(got, test.expected) {
+			t.Errorf("%q: got %q, expected %q", test.input, got, test.expected)
+		}
+
+		// Same boundaries as when more input follows
+		var padded []string
+		tokens = phrases.FromString(test.input + "\r\r\r")
+		for tokens.Next() && len(padded) < len(got) {
+			padded = append(padded, tokens.Value())
+		}
+		if !reflect.DeepEqual(got, padded) {
+			t.Errorf("%q: got %q, but %q when followed by more input", test.input, got, padded)
 		}
 	}
 }

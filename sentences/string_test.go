@@ -606,3 +606,48 @@ func BenchmarkStringUnicodeTests(b *testing.B) {
 		}
 	}
 }
+
+func TestStringTruncatedAtEOF(t *testing.T) {
+	t.Parallel()
+
+	// An incomplete rune at the end of input should not absorb its neighbors
+	tests := []struct {
+		input    string
+		expected []string
+	}{
+		{"a\xf0\nc", []string{"a\xf0\n", "c"}},
+		{"\xf0\nc", []string{"\xf0\n", "c"}},
+		{"A. \xf0B", []string{"A. ", "\xf0B"}},         // SB8 + SB11
+		{"A.\xf0B", []string{"A.", "\xf0B"}},           // SB8 + SB11
+		{"A. \xf0a", []string{"A. \xf0a"}},             // SB8
+		{"A. \xf0\nc", []string{"A. ", "\xf0\n", "c"}}, // SB8 + SB11 + SB4
+		{"\xf0\x9f\x98", []string{"\xf0\x9f\x98"}},
+	}
+
+	for _, test := range tests {
+		var got []string
+		tokens := sentences.FromString(test.input)
+		for tokens.Next() {
+			got = append(got, tokens.Value())
+		}
+		if !reflect.DeepEqual(got, test.expected) {
+			t.Errorf("%q: got %q, expected %q", test.input, got, test.expected)
+		}
+
+		// Same boundaries within test.input as when more input follows
+		var padded []string
+		remaining := len(test.input)
+		tokens = sentences.FromString(test.input + "\r\r\r")
+		for tokens.Next() && remaining > 0 {
+			v := tokens.Value()
+			if len(v) > remaining {
+				v = v[:remaining]
+			}
+			padded = append(padded, v)
+			remaining -= len(v)
+		}
+		if !reflect.DeepEqual(got, padded) {
+			t.Errorf("%q: got %q, but %q when followed by more input", test.input, got, padded)
+		}
+	}
+}

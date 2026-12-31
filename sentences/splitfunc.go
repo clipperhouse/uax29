@@ -15,6 +15,16 @@ const (
 	_Ignore  = _Extend | _Format
 )
 
+// truncated returns the width of an incomplete encoding at the end of data:
+// the lead byte and any continuation bytes.
+func truncated[T ~string | ~[]byte](data T) int {
+	w := 1
+	for w < len(data) && data[w]&0xC0 == 0x80 {
+		w++
+	}
+	return w
+}
+
 // SplitFunc is a bufio.SplitFunc implementation of sentence segmentation, for use with bufio.Scanner.
 //
 // See https://unicode.org/reports/tr29/#Sentence_Boundaries.
@@ -45,15 +55,14 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 			// Rune extends past current data, request more
 			return 0, empty, nil
 		}
-		pos = len(data)
-		return pos, data[:pos], nil
+		// Incomplete rune, treat as invalid UTF-8
+		w = truncated(data[pos:])
 	}
 
 	// https://unicode.org/reports/tr29/#SB1
 	// Start of text always advances
 	pos += w
 
-main:
 	for {
 		eot := pos == len(data) // "end of text"
 
@@ -93,13 +102,12 @@ main:
 
 		current, w = lookup(data[pos:])
 		if w == 0 {
-			if atEOF {
-				// Just return the bytes, we can't do anything with them
-				pos = len(data)
-				break
+			if !atEOF {
+				// Rune extends past current data, request more
+				return 0, empty, nil
 			}
-			// Rune extends past current data, request more
-			return 0, empty, nil
+			// Incomplete rune, treat as invalid UTF-8
+			w = truncated(data[pos:])
 		}
 
 		// Optimization: no rule can possibly apply
@@ -150,13 +158,12 @@ main:
 			for p < len(data) {
 				lookup, w := lookup(data[p:])
 				if w == 0 {
-					if atEOF {
-						// Just return the bytes, we can't do anything with them
-						pos = len(data)
-						break main
+					if !atEOF {
+						// Rune extends past current data, request more
+						return 0, empty, nil
 					}
-					// Rune extends past current data, request more
-					return 0, empty, nil
+					// Incomplete rune, treat as invalid UTF-8
+					w = truncated(data[p:])
 				}
 
 				if lookup.is(_OLetter | _Upper | _Lower | _ParaSep | _SATerm) {

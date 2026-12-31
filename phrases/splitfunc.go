@@ -15,6 +15,16 @@ const (
 	_Ignore     = _Extend | _Format | _ZWJ
 )
 
+// truncated returns the width of an incomplete encoding at the end of data:
+// the lead byte and any continuation bytes.
+func truncated[T ~string | ~[]byte](data T) int {
+	w := 1
+	for w < len(data) && data[w]&0xC0 == 0x80 {
+		w++
+	}
+	return w
+}
+
 // SplitFunc is a bufio.SplitFunc implementation of phrase segmentation, for use with bufio.Scanner.
 var SplitFunc bufio.SplitFunc = splitFunc[[]byte]
 
@@ -40,8 +50,8 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 			// Rune extends past current data, request more
 			return 0, empty, nil
 		}
-		pos = len(data)
-		return pos, data[:pos], nil
+		// Incomplete rune, treat as invalid UTF-8
+		w = truncated(data[pos:])
 	}
 
 	// https://unicode.org/reports/tr29/#WB1
@@ -70,13 +80,12 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 
 		current, w = lookup(data[pos:])
 		if w == 0 {
-			if atEOF {
-				// Just return the bytes, we can't do anything with them
-				pos = len(data)
-				break
+			if !atEOF {
+				// Rune extends past current data, request more
+				return 0, empty, nil
 			}
-			// Rune extends past current data, request more
-			return 0, empty, nil
+			// Incomplete rune, treat as invalid UTF-8
+			w = truncated(data[pos:])
 		}
 
 		// Optimization: no rule can possibly apply
