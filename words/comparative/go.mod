@@ -1,6 +1,6 @@
 module github.com/clipperhouse/uax29/words/comparative
 
-go 1.18
+go 1.23
 
 replace github.com/clipperhouse/uax29/v2 => ../../
 
