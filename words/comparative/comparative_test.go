@@ -13,6 +13,8 @@ import (
 // asciiProse is typical English prose, ASCII only, for benchmarking the ASCII fast path
 var asciiProse = strings.Repeat(`The quick brown fox jumps over the lazy dog. This is a sample of typical English prose that contains common words and punctuation. Software engineers often work with text processing and need efficient algorithms to handle large amounts of data. The performance of text segmentation can be critical in search engines and natural language processing applications. When dealing with ASCII text the optimizer can take shortcuts that would not be safe with arbitrary Unicode input. Numbers like 12345 and mixed tokens like abc123 should also be handled efficiently. Short words are common in English text and spaces separate them cleanly. `, 100)
 
+var sink int
+
 func BenchmarkWordsMultilingual(b *testing.B) {
 	data, err := testdata.Sample()
 	if err != nil {
@@ -22,73 +24,95 @@ func BenchmarkWordsMultilingual(b *testing.B) {
 
 	b.Run("clipperhouse/uax29", func(b *testing.B) {
 		b.SetBytes(int64(len(text)))
+		b.ReportAllocs()
+		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			tokens := words.FromString(text)
 			for tokens.Next() {
-				count++
+				total += len(tokens.Value())
 			}
+			sink = total
 		}
 	})
 
 	b.Run("blevesearch/segment", func(b *testing.B) {
-		b.SetBytes(int64(len(text)))
+		b.SetBytes(int64(len(data)))
+		b.ReportAllocs()
+		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
-			segmenter := segment.NewWordSegmenterDirect([]byte(text))
+			total := 0
+			segmenter := segment.NewWordSegmenterDirect(data)
 			for segmenter.Segment() {
-				count++
+				total += len(segmenter.Bytes())
 			}
+			sink = total
 		}
 	})
 
 	b.Run("rivo/uniseg", func(b *testing.B) {
 		b.SetBytes(int64(len(text)))
+		b.ReportAllocs()
+		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			state := -1
 			rest := text
+			var w string
 			for len(rest) > 0 {
-				_, rest, state = uniseg.FirstWordInString(rest, state)
-				count++
+				w, rest, state = uniseg.FirstWordInString(rest, state)
+				total += len(w)
 			}
+			sink = total
 		}
 	})
 }
 
 func BenchmarkWordsASCII(b *testing.B) {
+	asciiBytes := []byte(asciiProse)
+
 	b.Run("clipperhouse/uax29", func(b *testing.B) {
 		b.SetBytes(int64(len(asciiProse)))
+		b.ReportAllocs()
+		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			tokens := words.FromString(asciiProse)
 			for tokens.Next() {
-				count++
+				total += len(tokens.Value())
 			}
+			sink = total
 		}
 	})
 
 	b.Run("blevesearch/segment", func(b *testing.B) {
-		b.SetBytes(int64(len(asciiProse)))
+		b.SetBytes(int64(len(asciiBytes)))
+		b.ReportAllocs()
+		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
-			segmenter := segment.NewWordSegmenterDirect([]byte(asciiProse))
+			total := 0
+			segmenter := segment.NewWordSegmenterDirect(asciiBytes)
 			for segmenter.Segment() {
-				count++
+				total += len(segmenter.Bytes())
 			}
+			sink = total
 		}
 	})
 
 	b.Run("rivo/uniseg", func(b *testing.B) {
 		b.SetBytes(int64(len(asciiProse)))
+		b.ReportAllocs()
+		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			state := -1
 			rest := asciiProse
+			var w string
 			for len(rest) > 0 {
-				_, rest, state = uniseg.FirstWordInString(rest, state)
-				count++
+				w, rest, state = uniseg.FirstWordInString(rest, state)
+				total += len(w)
 			}
+			sink = total
 		}
 	})
 }
