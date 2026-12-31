@@ -67,9 +67,17 @@ for tokens.Next() {                     // Next() returns true until end of data
 }
 ```
 
-### Performance
+### Benchmarks
 
-On a Mac M2 laptop, we see around 240MB/s, or around 30 million phrases (tokens, really) per second. You should see ~constant memory, and no allocations.
+```
+goos: darwin
+goarch: arm64
+pkg: github.com/clipperhouse/uax29/v2/phrases
+cpu: Apple M2
+
+BenchmarkStringMultilingual-8      115566 ns/op    302.53 MB/s    0 B/op    0 allocs/op
+BenchmarkStringASCII-8             126316 ns/op    372.08 MB/s    0 B/op    0 allocs/op
+```
 
 ### Invalid inputs
 
