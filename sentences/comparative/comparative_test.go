@@ -19,6 +19,8 @@ Programming languages have evolved significantly since the 1950s. FORTRAN was on
 
 `, 50)
 
+var sink int
+
 func BenchmarkSentencesMultilingual(b *testing.B) {
 	data, err := testdata.Sample()
 	if err != nil {
@@ -31,11 +33,12 @@ func BenchmarkSentencesMultilingual(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			tokens := sentences.FromString(text)
 			for tokens.Next() {
-				count++
+				total += len(tokens.Value())
 			}
+			sink = total
 		}
 	})
 
@@ -44,13 +47,15 @@ func BenchmarkSentencesMultilingual(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			state := -1
 			rest := text
+			var s string
 			for len(rest) > 0 {
-				_, rest, state = uniseg.FirstSentenceInString(rest, state)
-				count++
+				s, rest, state = uniseg.FirstSentenceInString(rest, state)
+				total += len(s)
 			}
+			sink = total
 		}
 	})
 }
@@ -61,11 +66,12 @@ func BenchmarkSentencesASCII(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			tokens := sentences.FromString(asciiProse)
 			for tokens.Next() {
-				count++
+				total += len(tokens.Value())
 			}
+			sink = total
 		}
 	})
 
@@ -74,13 +80,15 @@ func BenchmarkSentencesASCII(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			state := -1
 			rest := asciiProse
+			var s string
 			for len(rest) > 0 {
-				_, rest, state = uniseg.FirstSentenceInString(rest, state)
-				count++
+				s, rest, state = uniseg.FirstSentenceInString(rest, state)
+				total += len(s)
 			}
+			sink = total
 		}
 	})
 }
