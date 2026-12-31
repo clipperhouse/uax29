@@ -68,36 +68,6 @@ func TestScannerRoundtrip(t *testing.T) {
 	}
 }
 
-func scanToSet(tokens *words.Scanner) map[string]struct{} {
-	founds := make(map[string]struct{})
-	for tokens.Scan() {
-		founds[string(tokens.Bytes())] = struct{}{}
-	}
-	return founds
-}
-
-func TestScannerJoiners(t *testing.T) {
-	r1 := bytes.NewReader(joinersInput)
-	tokens1 := words.FromReader(r1)
-	founds1 := scanToSet(tokens1)
-
-	r2 := bytes.NewReader(joinersInput)
-	tokens2 := words.FromReader(r2)
-	tokens2.Joiners(joiners)
-	founds2 := scanToSet(tokens2)
-
-	for _, test := range joinersTests {
-		_, found1 := founds1[test.input]
-		if found1 != test.found1 {
-			t.Fatalf("For %q, expected %t for found in non-config scanner, but got %t", test.input, test.found1, found1)
-		}
-		_, found2 := founds2[test.input]
-		if found2 != test.found2 {
-			t.Fatalf("For %q, expected %t for found in scanner with joiners, but got %t", test.input, test.found2, found2)
-		}
-	}
-}
-
 func TestInvalidUTF8(t *testing.T) {
 	t.Parallel()
 

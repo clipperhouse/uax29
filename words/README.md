@@ -95,25 +95,6 @@ Invalid UTF-8 input is considered undefined behavior. We test to ensure that bad
 
 Your pipeline should probably include a call to [`utf8.Valid()`](https://pkg.go.dev/unicode/utf8#Valid).
 
-### Joiners
-
-By default, the UAX #29 standard will split words on hyphens, slashes, @ and other punctuation. You might wish those characters not to break words, by specifying joiners.
-
-```go
-text := "Hello, 世界. Tell me about your super-cool .com. I'm .01% interested and 3/4 of a mile away. Email me at foo@example.biz. #winning"
-joiners := &words.Joiners{
-	Middle:  []rune("@-/"), // appearing in the middle of a word
-	Leading: []rune("#."),  // appearing at the front of a word
-}
-
-tokens := words.FromString(text)
-tokens.Joiners(joiners)
-
-for tokens.Next() {
-	fmt.Println(tokens.Value())
-}
-```
-
 ### Limitations
 
 This package follows the basic UAX #29 specification. For more idiomatic treatment of words across languages, there is more that can be done, scroll down to the [“Notes:” section of the standard](https://unicode.org/reports/tr29/#Word_Boundary_Rules):

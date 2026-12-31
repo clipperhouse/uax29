@@ -64,34 +64,6 @@ func TestBytesRoundtrip(t *testing.T) {
 	}
 }
 
-func iterToSet(tokens *words.Iterator[[]byte]) map[string]struct{} {
-	founds := make(map[string]struct{})
-	for tokens.Next() {
-		founds[string(tokens.Value())] = struct{}{}
-	}
-	return founds
-}
-
-func TestBytesJoiners(t *testing.T) {
-	tokens1 := words.FromBytes(joinersInput)
-	founds1 := iterToSet(tokens1)
-
-	tokens2 := words.FromBytes(joinersInput)
-	tokens2.Joiners(joiners)
-	founds2 := iterToSet(tokens2)
-
-	for _, test := range joinersTests {
-		_, found1 := founds1[test.input]
-		if found1 != test.found1 {
-			t.Fatalf("For %q, expected %t for found in non-config iterator, but got %t", test.input, test.found1, found1)
-		}
-		_, found2 := founds2[test.input]
-		if found2 != test.found2 {
-			t.Fatalf("For %q, expected %t for found in iterator with joiners, but got %t", test.input, test.found2, found2)
-		}
-	}
-}
-
 func TestBytesInvalidUTF8(t *testing.T) {
 	t.Parallel()
 
@@ -123,10 +95,6 @@ func TestBytesInvalidUTF8(t *testing.T) {
 }
 
 func BenchmarkBytes(b *testing.B) {
-	benchBytes(b, nil)
-}
-
-func benchBytes(b *testing.B, joiners *words.Joiners[[]byte]) {
 	file, err := testdata.Sample()
 	if err != nil {
 		b.Error(err)
@@ -141,9 +109,6 @@ func benchBytes(b *testing.B, joiners *words.Joiners[[]byte]) {
 
 	for i := 0; i < b.N; i++ {
 		tokens := words.FromBytes(file)
-		if joiners != nil {
-			tokens.Joiners(joiners)
-		}
 
 		for tokens.Next() {
 			_ = tokens.Value()
@@ -160,14 +125,6 @@ func benchBytes(b *testing.B, joiners *words.Joiners[[]byte]) {
 	b.ReportMetric(1e3*tokensPerOp/nsPerOp, "Mtok/s")
 	b.ReportMetric(tokensPerOp, "tok/op")
 	b.ReportMetric(float64(bytes)/tokensPerOp, "B/tok")
-}
-
-func BenchmarkBytesJoiners(b *testing.B) {
-	var joiners = &words.Joiners[[]byte]{
-		Middle:  []rune("@-/"),
-		Leading: []rune("#."),
-	}
-	benchBytes(b, joiners)
 }
 
 func BenchmarkBytesUnicodeTests(b *testing.B) {

@@ -3,10 +3,9 @@ package words
 // Iterator is a generic iterator for words in strings or byte slices,
 // with an ASCII hot path optimization.
 type Iterator[T ~string | ~[]byte] struct {
-	joiners *Joiners[T]
-	data    T
-	pos     int
-	start   int
+	data  T
+	pos   int
+	start int
 }
 
 // FromString returns an iterator for the words in the input string.
@@ -57,7 +56,7 @@ func (iter *Iterator[T]) Next() bool {
 
 	// Fall back to full word parsing
 	remaining := iter.data[iter.pos:]
-	advance, _, err := iter.joiners.splitFunc(remaining, true)
+	advance, _, err := splitFunc(remaining, true)
 	if err != nil {
 		panic(err)
 	}
