@@ -72,9 +72,20 @@ for tokens.Next() {                     // Next() returns true until end of data
 }
 ```
 
-### Performance
+### Benchmarks
 
-On a Mac M2 laptop, we see around 35MB/s, or around 180 thousand sentences per second. You should see ~constant memory, and no allocations.
+```
+goos: darwin
+goarch: arm64
+pkg: github.com/clipperhouse/uax29/sentences/comparative
+cpu: Apple M2
+
+BenchmarkSentencesMultilingual/clipperhouse/uax29-8      139689 ns/op    250.29 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesMultilingual/rivo/uniseg-8             464562 ns/op     75.26 MB/s    0 B/op    0 allocs/op
+
+BenchmarkSentencesASCII/clipperhouse/uax29-8              80993 ns/op    377.19 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesASCII/rivo/uniseg-8                    651264 ns/op     46.91 MB/s    0 B/op    0 allocs/op
+```
 
 ### Invalid inputs
 
