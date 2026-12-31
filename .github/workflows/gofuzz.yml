@@ -15,6 +15,10 @@ jobs:
           include:
             - package: graphemes
               fuzzer: FuzzANSIOptions
+            - package: graphemes/ansi
+              fuzzer: FuzzEscapeLength
+            - package: graphemes/ansi
+              fuzzer: FuzzEscapeLength8Bit
     runs-on: ubuntu-latest
     steps:
     - name: Set up Go
@@ -22,4 +26,4 @@ jobs:
     - name: Check out code
       uses: actions/checkout@v6
     - name: ${{ matrix.package }}.${{ matrix.fuzzer }}
-      run: go test -fuzz=${{ matrix.fuzzer }} -fuzztime=60s github.com/clipperhouse/uax29/v2/${{ matrix.package }}
+      run: go test -fuzz='^${{ matrix.fuzzer }}$' -fuzztime=60s github.com/clipperhouse/uax29/v2/${{ matrix.package }}
