@@ -21,6 +21,11 @@ fmt.Printf("length of ANSI escape sequence is: %d\n", escLen) // Prints out "len
 
 ## APIs
 
+Both functions return the byte length of a recognized sequence at the start of the input,
+`0` for empty input or no match (including malformed sequences), and `-1` for an incomplete sequence.
+When streaming, retain the incomplete input and retry with more bytes. For example,
+`ansi.EscapeLength("\x1b[31")` returns `-1`, and `ansi.EscapeLength("\x1b[31m")` returns `5`.
+
 ### If you have a 7-bit ANSI escape sequence
 
 ```go

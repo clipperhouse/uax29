@@ -9,7 +9,8 @@ const (
 )
 
 // EscapeLength returns the byte length of a valid 7-bit ANSI escape
-// sequence at the start of data, or 0 if none.
+// sequence at the start of data. It returns -1 if a sequence has started
+// but needs more bytes, and 0 if data is empty, malformed, or does not start with ESC.
 //
 // Recognized forms (ECMA-48 / ISO 6429):
 //   - CSI: ESC [ then parameter bytes (0x30-0x3F), intermediate (0x20-0x2F), final (0x40-0x7E)
@@ -18,28 +19,31 @@ const (
 //   - Two-byte: ESC + Fe/Fs (0x40-0x7E excluding above), or Fp (0x30-0x3F), or nF (0x20-0x2F then final)
 func EscapeLength[T ~string | ~[]byte](data T) int {
 	n := len(data)
-	if n < 2 || data[0] != esc {
+	if n == 0 || data[0] != esc {
 		return 0
+	}
+	if n == 1 {
+		return -1
 	}
 
 	b1 := data[1]
 	switch b1 {
 	case '[': // CSI
 		body := csiBodyLength(data[2:])
-		if body == 0 {
-			return 0
+		if body <= 0 {
+			return body
 		}
 		return 2 + body
 	case ']': // OSC - allows BEL or 7-bit ST terminator
 		body := oscLength(data[2:])
 		if body < 0 {
-			return 0
+			return body
 		}
 		return 2 + body
 	case 'P', 'X', '^', '_': // DCS, SOS, PM, APC
 		body := stSequenceLength(data[2:])
 		if body < 0 {
-			return 0
+			return body
 		}
 		return 2 + body
 	}
@@ -58,7 +62,10 @@ func EscapeLength[T ~string | ~[]byte](data T) int {
 		for i < n && data[i] >= 0x20 && data[i] <= 0x2F {
 			i++
 		}
-		if i < n && data[i] >= 0x30 && data[i] <= 0x7E {
+		if i == n {
+			return -1
+		}
+		if data[i] >= 0x30 && data[i] <= 0x7E {
 			return i + 1
 		}
 		return 0
@@ -68,7 +75,7 @@ func EscapeLength[T ~string | ~[]byte](data T) int {
 }
 
 // csiBodyLength returns the length of the CSI body (param/intermediate/final bytes).
-// data is the slice after "ESC [".
+// It returns 0 for a malformed body and -1 for an incomplete body.
 // Per ECMA-48, the CSI body has the form:
 //
 //	parameters (0x30–0x3F)*, intermediates (0x20–0x2F)*, final (0x40–0x7E)
@@ -93,7 +100,7 @@ func csiBodyLength[T ~string | ~[]byte](data T) int {
 		}
 		return 0
 	}
-	return 0
+	return -1
 }
 
 // oscLength returns the length of the OSC body.
