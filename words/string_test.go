@@ -66,39 +66,6 @@ func TestStringRoundtrip(t *testing.T) {
 	}
 }
 
-func stringIterToSet(tokens *words.Iterator[string]) map[string]struct{} {
-	founds := make(map[string]struct{})
-	for tokens.Next() {
-		founds[tokens.Value()] = struct{}{}
-	}
-	return founds
-}
-
-func TestStringJoiners(t *testing.T) {
-	s := string(joinersInput)
-	tokens1 := words.FromString(s)
-	founds1 := stringIterToSet(tokens1)
-
-	tokens2 := words.FromString(s)
-	stringJoiners := &words.Joiners[string]{
-		Middle:  []rune("@-/"),
-		Leading: []rune("#."),
-	}
-	tokens2.Joiners(stringJoiners)
-	founds2 := stringIterToSet(tokens2)
-
-	for _, test := range joinersTests {
-		_, found1 := founds1[test.input]
-		if found1 != test.found1 {
-			t.Fatalf("For %q, expected %t for found in non-config iterator, but got %t", test.input, test.found1, found1)
-		}
-		_, found2 := founds2[test.input]
-		if found2 != test.found2 {
-			t.Fatalf("For %q, expected %t for found in iterator with joiners, but got %t", test.input, test.found2, found2)
-		}
-	}
-}
-
 func TestStringInvalidUTF8(t *testing.T) {
 	t.Parallel()
 

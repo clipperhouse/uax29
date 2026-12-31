@@ -2,7 +2,6 @@ package words
 
 import (
 	"bufio"
-	"unicode/utf8"
 )
 
 // is determines if lookup intersects propert(ies)
@@ -31,24 +30,7 @@ func truncated[T ~string | ~[]byte](data T) int {
 // See https://unicode.org/reports/tr29/#Word_Boundaries.
 var SplitFunc bufio.SplitFunc = splitFunc[[]byte]
 
-func decodeRune[T ~string | ~[]byte](data T) (rune, int) {
-	switch v := any(data).(type) {
-	case string:
-		return utf8.DecodeRuneInString(v)
-	case []byte:
-		return utf8.DecodeRune(v)
-	default:
-		// Handle named string/[]byte types.
-		return utf8.DecodeRuneInString(string(data))
-	}
-}
-
 func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, err error) {
-	var none Joiners[T]
-	return none.splitFunc(data, atEOF)
-}
-
-func (j *Joiners[T]) splitFunc(data T, atEOF bool) (advance int, token T, err error) {
 	var empty T
 	if len(data) == 0 {
 		return 0, empty, nil
@@ -71,15 +53,6 @@ func (j *Joiners[T]) splitFunc(data T, atEOF bool) (advance int, token T, err er
 		}
 		// Incomplete rune, treat as invalid UTF-8
 		w = truncated(data[pos:])
-	}
-
-	if j != nil && j.Leading != nil {
-		r, _ := decodeRune(data[pos:])
-		if runesContain(j.Leading, r) {
-			// treat leading joiners as if they are letter,
-			// then depend on the existing logic below
-			current |= _AHLetter
-		}
 	}
 
 	// https://unicode.org/reports/tr29/#WB1
@@ -114,15 +87,6 @@ func (j *Joiners[T]) splitFunc(data T, atEOF bool) (advance int, token T, err er
 			}
 			// Incomplete rune, treat as invalid UTF-8
 			w = truncated(data[pos:])
-		}
-
-		if j != nil && j.Middle != nil {
-			r, _ := decodeRune(data[pos:])
-			if runesContain(j.Middle, r) {
-				// treat middle joiners as if they are middle letters/numbers,
-				// then depend on the existing logic below
-				current |= _MidNumLet
-			}
 		}
 
 		// https://unicode.org/reports/tr29/#WB5
