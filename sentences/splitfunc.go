@@ -30,7 +30,6 @@ func truncated[T ~string | ~[]byte](data T) int {
 // See https://unicode.org/reports/tr29/#Sentence_Boundaries.
 var SplitFunc bufio.SplitFunc = splitFunc[[]byte]
 
-// SplitFunc is a bufio.SplitFunc implementation of word segmentation, for use with bufio.Scanner.
 func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, err error) {
 	var empty T
 	if len(data) == 0 {

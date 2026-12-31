@@ -1,4 +1,4 @@
-// Package phrases implements Unicode phrase boundaries: https://unicode.org/reports/tr29/#phrase_Boundaries
+// Package phrases implements phrase boundaries, a variation on Unicode word boundaries: https://unicode.org/reports/tr29/#Word_Boundaries
 package phrases
 
 import (

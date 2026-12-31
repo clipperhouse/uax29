@@ -15,7 +15,7 @@ go get "github.com/clipperhouse/uax29/v2/phrases"
 ```go
 import "github.com/clipperhouse/uax29/v2/phrases"
 
-text := "Hello, 世界. Nice — and totally adorable — dog; perhaps the "best one"! 🏆 🐶"
+text := `Hello, 世界. Nice — and totally adorable — dog; perhaps the "best one"! 🏆 🐶`
 
 tokens := phrases.FromString(text)
 

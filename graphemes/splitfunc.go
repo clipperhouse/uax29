@@ -20,6 +20,7 @@ func truncated[T ~string | ~[]byte](data T) int {
 	}
 	return w
 }
+
 // SplitFunc is a bufio.SplitFunc implementation of Unicode grapheme cluster segmentation, for use with bufio.Scanner.
 //
 // See https://unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries.
