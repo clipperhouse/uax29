@@ -2,7 +2,6 @@ package ansi
 
 const (
 	esc = 0x1B
-	cr  = 0x0D
 	bel = 0x07
 	can = 0x18
 	sub = 0x1A

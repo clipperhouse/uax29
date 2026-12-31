@@ -1,30 +1,23 @@
 Package ansi provides functions for getting ANSI escape sequence lengths for both 7-bit and 8-bit C1 sequences.
 
-[![Documentation](https://pkg.go.dev/badge/github.com/clipperhouse/uax29/v2/ansi.svg)](https://pkg.go.dev/github.com/clipperhouse/uax29/v2/ansi)
+[![Documentation](https://pkg.go.dev/badge/github.com/clipperhouse/uax29/v2/graphemes/ansi.svg)](https://pkg.go.dev/github.com/clipperhouse/uax29/v2/graphemes/ansi)
 ![Tests](https://github.com/clipperhouse/uax29/actions/workflows/gotest.yml/badge.svg)
 ![Fuzz](https://github.com/clipperhouse/uax29/actions/workflows/gofuzz.yml/badge.svg)
 
 ## Quick start
 
 ```
-go get github.com/clipperhouse/uax29/v2/ansi
+go get github.com/clipperhouse/uax29/v2/graphemes/ansi
 ```
 
 ```go
-import "github.com/clipperhouse/uax29/v2/ansi"
+import "github.com/clipperhouse/uax29/v2/graphemes/ansi"
 
 text := "\x1b[31mHello\x1b[0m"
 escLen := ansi.EscapeLength(text)
 
 fmt.Printf("length of ANSI escape sequence is: %d\n", escLen) // Prints out "length of ANSI escape sequence is: 5"
 ```
-
-## Conformance
-
-We use the Unicode [test suite](https://unicode.org/reports/tr41/tr41-36.html#Tests29).
-
-![Tests](https://github.com/clipperhouse/uax29/actions/workflows/gotest.yml/badge.svg)
-![Fuzz](https://github.com/clipperhouse/uax29/actions/workflows/gofuzz.yml/badge.svg)
 
 ## APIs
 
@@ -39,7 +32,6 @@ fmt.Printf("length of first 7-bit ANSI escape sequence is: %d\n", escLen) // Pri
 
 ### If you have an 8-bit ANSI escape sequence
 
-0x9B
 ```go
 text := "\x9B31mHello"
 escLen := ansi.EscapeLength8Bit(text)
