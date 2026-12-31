@@ -13,11 +13,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/clipperhouse/uax29/v2/internal/gen/triegen"
-	"golang.org/x/text/unicode/rangetable"
 )
 
 // unicodeVersion is the Unicode version we generate data for.
@@ -183,18 +181,6 @@ func (p prop) generateTrie() error {
 		runesByProperty["InCB_Consonant"] = indicConjunctBreak.Consonant
 		runesByProperty["InCB_Linker"] = indicConjunctBreak.Linker
 		runesByProperty["InCB_Extend"] = indicConjunctBreak.Extend
-	}
-
-	if p.name == "Word" {
-		// Concatenate UAX 29 definition of Katakana with Han and Hiragana
-		// The rangetable unicode.Katakana isn't complete for
-		// our purposes, see https://www.unicode.org/reports/tr29/tr29-49.html#Katakana
-		table := rangetable.Merge(unicode.Han, unicode.Hiragana)
-		var ideo []rune
-		rangetable.Visit(table, func(r rune) {
-			ideo = append(ideo, r)
-		})
-		runesByProperty["BleveIdeographic"] = append(runesByProperty["Katakana"], ideo...)
 	}
 
 	// Keep the order stable
