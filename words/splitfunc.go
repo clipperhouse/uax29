@@ -13,6 +13,7 @@ const (
 	_AHLetter   = _ALetter | _HebrewLetter
 	_MidNumLetQ = _MidNumLet | _SingleQuote
 	_Ignore     = _Extend | _Format | _ZWJ
+	_WB6to16    = _AHLetter | _Numeric | _MidLetter | _MidNum | _MidNumLetQ | _DoubleQuote | _Katakana | _ExtendNumLet | _RegionalIndicator
 )
 
 // truncated returns the width of an incomplete encoding at the end of data:
@@ -126,6 +127,13 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		if current.is(_Extend | _Format | _ZWJ) {
 			pos += w
 			continue
+		}
+
+		// None of WB6–WB16 can match unless both current and lastExIgnore
+		// have a participating property (e.g., breaks immediately on spaces,
+		// punctuation, and ideographs).
+		if !current.is(_WB6to16) || !lastExIgnore.is(_WB6to16) {
+			break
 		}
 
 		// WB4 applies to subsequent rules; there is an implied "ignoring Extend & Format & ZWJ"
