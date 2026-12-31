@@ -3,23 +3,17 @@ package words
 // Iterator is a generic iterator for words in strings or byte slices,
 // with an ASCII hot path optimization.
 type Iterator[T ~string | ~[]byte] struct {
-	split func(T, bool) (int, T, error)
-	data  T
-	pos   int
-	start int
+	joiners *Joiners[T]
+	data    T
+	pos     int
+	start   int
 }
-
-var (
-	splitFuncString = splitFunc[string]
-	splitFuncBytes  = splitFunc[[]byte]
-)
 
 // FromString returns an iterator for the words in the input string.
 // Iterate while Next() is true, and access the word via Value().
 func FromString(s string) *Iterator[string] {
 	return &Iterator[string]{
-		split: splitFuncString,
-		data:  s,
+		data: s,
 	}
 }
 
@@ -27,8 +21,7 @@ func FromString(s string) *Iterator[string] {
 // Iterate while Next() is true, and access the word via Value().
 func FromBytes(b []byte) *Iterator[[]byte] {
 	return &Iterator[[]byte]{
-		split: splitFuncBytes,
-		data:  b,
+		data: b,
 	}
 }
 
@@ -64,7 +57,7 @@ func (iter *Iterator[T]) Next() bool {
 
 	// Fall back to full word parsing
 	remaining := iter.data[iter.pos:]
-	advance, _, err := iter.split(remaining, true)
+	advance, _, err := iter.joiners.splitFunc(remaining, true)
 	if err != nil {
 		panic(err)
 	}

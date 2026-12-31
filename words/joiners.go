@@ -3,7 +3,7 @@ package words
 // Joiners sets runes that should be treated like word characters, where
 // otherwise words will be split. See the [Joiners] type.
 func (iter *Iterator[T]) Joiners(j *Joiners[T]) {
-	iter.split = j.splitFunc
+	iter.joiners = j
 }
 
 // Joiners allows specification of characters (runes) which will join words (tokens)

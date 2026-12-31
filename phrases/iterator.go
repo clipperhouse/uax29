@@ -4,8 +4,7 @@ package phrases
 // Iterate while Next() is true, and access the phrase via Value().
 func FromString(s string) *Iterator[string] {
 	return &Iterator[string]{
-		split: splitFuncString,
-		data:  s,
+		data: s,
 	}
 }
 
@@ -13,23 +12,16 @@ func FromString(s string) *Iterator[string] {
 // Iterate while Next() is true, and access the phrase via Value().
 func FromBytes(b []byte) *Iterator[[]byte] {
 	return &Iterator[[]byte]{
-		split: splitFuncBytes,
-		data:  b,
+		data: b,
 	}
 }
 
 // Iterator is a generic iterator for phrases in strings or byte slices.
 type Iterator[T ~string | ~[]byte] struct {
-	split func(T, bool) (int, T, error)
 	data  T
 	pos   int
 	start int
 }
-
-var (
-	splitFuncString = splitFunc[string]
-	splitFuncBytes  = splitFunc[[]byte]
-)
 
 // isASCIIAlphanumericOrSpace returns true if b is in [a-zA-Z0-9 ]
 func isASCIIAlphanumericOrSpace(b byte) bool {
@@ -62,7 +54,7 @@ func (iter *Iterator[T]) Next() bool {
 
 	// Defer to splitfunc for the rest
 	remaining := iter.data[iter.pos:]
-	advance, _, err := iter.split(remaining, true)
+	advance, _, err := splitFunc(remaining, true)
 	if err != nil {
 		panic(err)
 	}
