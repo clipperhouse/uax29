@@ -7,6 +7,7 @@ import (
 	"github.com/blevesearch/segment"
 	"github.com/clipperhouse/uax29/v2/testdata"
 	"github.com/clipperhouse/uax29/v2/words"
+	"github.com/rivo/uniseg"
 )
 
 // asciiProse is typical English prose, ASCII only, for benchmarking the ASCII fast path
@@ -40,6 +41,19 @@ func BenchmarkWordsMultilingual(b *testing.B) {
 			}
 		}
 	})
+
+	b.Run("rivo/uniseg", func(b *testing.B) {
+		b.SetBytes(int64(len(text)))
+		for i := 0; i < b.N; i++ {
+			count := 0
+			state := -1
+			rest := text
+			for len(rest) > 0 {
+				_, rest, state = uniseg.FirstWordInString(rest, state)
+				count++
+			}
+		}
+	})
 }
 
 func BenchmarkWordsASCII(b *testing.B) {
@@ -64,9 +78,22 @@ func BenchmarkWordsASCII(b *testing.B) {
 			}
 		}
 	})
+
+	b.Run("rivo/uniseg", func(b *testing.B) {
+		b.SetBytes(int64(len(asciiProse)))
+		for i := 0; i < b.N; i++ {
+			count := 0
+			state := -1
+			rest := asciiProse
+			for len(rest) > 0 {
+				_, rest, state = uniseg.FirstWordInString(rest, state)
+				count++
+			}
+		}
+	})
 }
 
-// Test that both implementations produce the same number of words
+// Test that implementations produce consistent word counts
 func TestWordCountConsistency(t *testing.T) {
 	data, err := testdata.Sample()
 	if err != nil {
@@ -88,9 +115,18 @@ func TestWordCountConsistency(t *testing.T) {
 		bleveCount++
 	}
 
-	t.Logf("UAX29: %d words, blevesearch: %d words", uax29Count, bleveCount)
+	// Count with rivo/uniseg
+	unisegCount := 0
+	state := -1
+	rest := text
+	for len(rest) > 0 {
+		_, rest, state = uniseg.FirstWordInString(rest, state)
+		unisegCount++
+	}
 
-	if uax29Count != bleveCount {
-		t.Logf("Note: Different word counts likely due to different boundary rule implementations")
+	t.Logf("UAX29: %d words, blevesearch: %d words, uniseg: %d words", uax29Count, bleveCount, unisegCount)
+
+	if uax29Count != bleveCount || uax29Count != unisegCount {
+		t.Logf("Note: Different word counts likely due to different Unicode versions or boundary rule implementations")
 	}
 }

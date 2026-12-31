@@ -82,11 +82,13 @@ goarch: arm64
 pkg: github.com/clipperhouse/uax29/words/comparative
 cpu: Apple M2
 
-BenchmarkWordsMultilingual/clipperhouse/uax29-8       126774 ns/op    275.78 MB/s        0 B/op    0 allocs/op
-BenchmarkWordsMultilingual/blevesearch/segment-8      594227 ns/op     58.84 MB/s    40960 B/op    1 allocs/op
+BenchmarkWordsMultilingual/clipperhouse/uax29-8       126495 ns/op    276.39 MB/s        0 B/op    0 allocs/op
+BenchmarkWordsMultilingual/rivo/uniseg-8              452738 ns/op     77.22 MB/s        0 B/op    0 allocs/op
+BenchmarkWordsMultilingual/blevesearch/segment-8      591837 ns/op     59.07 MB/s    40960 B/op    1 allocs/op
 
-BenchmarkWordsASCII/clipperhouse/uax29-8              154092 ns/op    411.44 MB/s        0 B/op    0 allocs/op
-BenchmarkWordsASCII/blevesearch/segment-8            1372014 ns/op     46.21 MB/s    65536 B/op    1 allocs/op
+BenchmarkWordsASCII/clipperhouse/uax29-8              155448 ns/op    407.85 MB/s        0 B/op    0 allocs/op
+BenchmarkWordsASCII/rivo/uniseg-8                    1295229 ns/op     48.95 MB/s        0 B/op    0 allocs/op
+BenchmarkWordsASCII/blevesearch/segment-8            1373880 ns/op     46.15 MB/s    65536 B/op    1 allocs/op
 ```
 
 ### Invalid inputs
