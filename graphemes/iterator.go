@@ -10,8 +10,7 @@ import (
 // Iterate while Next() is true, and access the grapheme via Value().
 func FromString(s string) *Iterator[string] {
 	return &Iterator[string]{
-		split: splitFuncString,
-		data:  s,
+		data: s,
 	}
 }
 
@@ -19,15 +18,13 @@ func FromString(s string) *Iterator[string] {
 // Iterate while Next() is true, and access the grapheme via Value().
 func FromBytes(b []byte) *Iterator[[]byte] {
 	return &Iterator[[]byte]{
-		split: splitFuncBytes,
-		data:  b,
+		data: b,
 	}
 }
 
 // Iterator is a generic iterator for grapheme clusters in strings or byte slices,
 // with an ASCII hot path optimization.
 type Iterator[T ~string | ~[]byte] struct {
-	split func(T, bool) (int, T, error)
 	data  T
 	pos   int
 	start int
@@ -44,11 +41,6 @@ type Iterator[T ~string | ~[]byte] struct {
 	// emptor.
 	AnsiEscapeSequences8Bit bool
 }
-
-var (
-	splitFuncString = splitFunc[string]
-	splitFuncBytes  = splitFunc[[]byte]
-)
 
 const (
 	esc = 0x1B
@@ -87,7 +79,7 @@ func (iter *Iterator[T]) Next() bool {
 
 	// Fall back to UAX29 grapheme parsing
 	remaining := iter.data[iter.pos:]
-	advance, _, err := iter.split(remaining, true)
+	advance, _, err := splitFunc(remaining, true)
 	if err != nil {
 		panic(err)
 	}
