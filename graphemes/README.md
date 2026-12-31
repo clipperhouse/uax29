@@ -21,7 +21,7 @@ for g.Next() {                     // Next() returns true until end of data
 }
 ```
 
-_A grapheme is a “single visible character”, which might be a simple as a single letter, or a complex emoji that consists of several Unicode code points._
+_A grapheme is a “single visible character”, which might be as simple as a single letter, or a complex emoji that consists of several Unicode code points._
 
 ## Conformance
 

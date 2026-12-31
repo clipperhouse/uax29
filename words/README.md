@@ -17,7 +17,7 @@ text := "Hello, 世界. Nice dog! 👍🐶"
 
 tokens := words.FromString(text)
 
-for tokens.Next() {                     // Next() returns true until end of data or error
+for tokens.Next() {                     // Next() returns true until end of data
 	fmt.Println(tokens.Value())         // Do something with the current token
 }
 ```
