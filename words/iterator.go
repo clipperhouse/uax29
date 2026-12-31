@@ -106,11 +106,6 @@ func (iter *Iterator[T]) SetText(data T) {
 	iter.pos = 0
 }
 
-// Split sets the SplitFunc for the Iterator.
-func (iter *Iterator[T]) Split(split func(T, bool) (int, T, error)) {
-	iter.split = split
-}
-
 // First returns the first word without advancing the iterator.
 func (iter *Iterator[T]) First() T {
 	if len(iter.data) == 0 {
