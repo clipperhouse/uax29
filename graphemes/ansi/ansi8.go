@@ -1,14 +1,15 @@
-package graphemes
+package ansi
 
-// ansiEscapeLength8Bit returns the byte length of a valid 8-bit C1 ANSI
-// sequence at the start of data, or 0 if none.
+// EscapeLength8Bit returns the byte length of a valid 8-bit C1 ANSI
+// sequence at the start of data. It returns -1 if a sequence has started
+// but needs more bytes, and 0 for empty, malformed, or non-C1 input.
 //
 // Recognized forms (ECMA-48 / ISO 6429):
 //   - C1 CSI (0x9B) body as parameter/intermediate/final bytes
 //   - C1 OSC (0x9D) body terminated by BEL, C1 ST, CAN, or SUB
 //   - C1 DCS/SOS/PM/APC (0x90/0x98/0x9E/0x9F) body terminated by C1 ST, CAN, or SUB
 //   - Standalone C1 controls (0x80..0x9F not listed above): single byte
-func ansiEscapeLength8Bit[T ~string | ~[]byte](data T) int {
+func EscapeLength8Bit[T ~string | ~[]byte](data T) int {
 	if len(data) == 0 {
 		return 0
 	}
@@ -16,20 +17,20 @@ func ansiEscapeLength8Bit[T ~string | ~[]byte](data T) int {
 	switch data[0] {
 	case 0x9B: // C1 CSI
 		body := csiBodyLength(data[1:])
-		if body == 0 {
-			return 0
+		if body <= 0 {
+			return body
 		}
 		return 1 + body
 	case 0x9D: // C1 OSC
 		body := oscLengthC1(data[1:])
 		if body < 0 {
-			return 0
+			return body
 		}
 		return 1 + body
 	case 0x90, 0x98, 0x9E, 0x9F: // C1 DCS, SOS, PM, APC
 		body := stSequenceLengthC1(data[1:])
 		if body < 0 {
-			return 0
+			return body
 		}
 		return 1 + body
 	default:
