@@ -11,6 +11,8 @@ import (
 	"github.com/rivo/uniseg"
 )
 
+var sink int
+
 func BenchmarkGraphemesMixed(b *testing.B) {
 	data, err := testdata.Sample()
 	if err != nil {
@@ -24,11 +26,12 @@ func BenchmarkGraphemesMixed(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			g := graphemes.FromString(text)
 			for g.Next() {
-				count++
+				total += len(g.Value())
 			}
+			sink = total
 		}
 	})
 
@@ -37,11 +40,15 @@ func BenchmarkGraphemesMixed(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
-			g := uniseg.NewGraphemes(text)
-			for g.Next() {
-				count++
+			total := 0
+			state := -1
+			rest := text
+			var cluster string
+			for len(rest) > 0 {
+				cluster, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+				total += len(cluster)
 			}
+			sink = total
 		}
 	})
 }
@@ -56,11 +63,12 @@ func BenchmarkGraphemesASCII(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
+			total := 0
 			g := graphemes.FromString(ascii)
 			for g.Next() {
-				count++
+				total += len(g.Value())
 			}
+			sink = total
 		}
 	})
 
@@ -69,11 +77,15 @@ func BenchmarkGraphemesASCII(b *testing.B) {
 		b.ReportAllocs()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
-			count := 0
-			g := uniseg.NewGraphemes(ascii)
-			for g.Next() {
-				count++
+			total := 0
+			state := -1
+			rest := ascii
+			var cluster string
+			for len(rest) > 0 {
+				cluster, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+				total += len(cluster)
 			}
+			sink = total
 		}
 	})
 }
