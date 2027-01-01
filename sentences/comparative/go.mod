@@ -1,6 +1,6 @@
 module github.com/clipperhouse/uax29/sentences/comparative
 
-go 1.25.5
+go 1.26.0
 
 replace github.com/clipperhouse/uax29/v2 => ../../
 
@@ -11,5 +11,5 @@ require (
 
 require (
 	charm.land/xunicode v0.0.0-20260310120343-e34c6fc66641
-	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )

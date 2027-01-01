@@ -13,7 +13,7 @@ require (
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/lucasb-eyer/go-colorful v1.5.0 // indirect
 	github.com/mattn/go-runewidth v0.0.34 // indirect
-	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
 
 replace github.com/clipperhouse/uax29/v2 => ../../
