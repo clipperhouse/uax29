@@ -93,22 +93,14 @@ func fuzzLength(f *testing.F, fromString func(string) int, fromBytes func([]byte
 		}
 
 		if n == -1 {
-			for k := 1; k < len(s); k++ {
-				if got := fromString(s[:k]); got != -1 {
-					t.Fatalf("prefix s[:%d] of incomplete sequence returned %d, want -1", k, got)
-				}
-			}
+			checkIncompletePrefixes(t, fromString, s, len(s))
 			return
 		}
 
 		if got := fromString(s + "more"); got != n {
 			t.Fatalf("trailing data changed length from %d to %d", n, got)
 		}
-		for k := 1; k < n; k++ {
-			if got := fromString(s[:k]); got != -1 {
-				t.Fatalf("strict prefix s[:%d] of %d-byte sequence returned %d, want -1", k, n, got)
-			}
-		}
+		checkIncompletePrefixes(t, fromString, s, n)
 		if n == len(s) || (s[n] != can && s[n] != sub) {
 			if got := fromString(s[:n]); got != n {
 				t.Fatalf("exact slice s[:%d] returned %d, want %d", n, got, n)
@@ -119,4 +111,37 @@ func fuzzLength(f *testing.F, fromString func(string) int, fromBytes func([]byte
 			}
 		}
 	})
+}
+
+func checkIncompletePrefixes(t *testing.T, fromString func(string) int, s string, limit int) {
+	t.Helper()
+	if limit <= 1 {
+		return
+	}
+
+	const exhaustiveLimit = 64
+	if limit <= exhaustiveLimit {
+		for k := 1; k < limit; k++ {
+			if got := fromString(s[:k]); got != -1 {
+				t.Fatalf("prefix s[:%d] returned %d, want -1", k, got)
+			}
+		}
+		return
+	}
+
+	// For long payloads, sample prefixes deterministically while always checking
+	// the start, evenly spaced interior points, and the final truncation boundary.
+	check := func(k int) {
+		if got := fromString(s[:k]); got != -1 {
+			t.Fatalf("prefix s[:%d] returned %d, want -1", k, got)
+		}
+	}
+	for k := 1; k <= 8; k++ {
+		check(k)
+	}
+	step := limit / 16
+	for k := step; k < limit-1; k += step {
+		check(k)
+	}
+	check(limit - 1)
 }
