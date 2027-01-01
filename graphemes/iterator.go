@@ -1,8 +1,6 @@
 package graphemes
 
 import (
-	"unicode/utf8"
-
 	"github.com/clipperhouse/uax29/v2/graphemes/ansi"
 )
 
@@ -69,12 +67,9 @@ func (iter *Iterator[T]) Next() bool {
 		}
 	}
 
-	// ASCII hot path: any ASCII is one grapheme when next byte is ASCII or end.
-	if b < utf8.RuneSelf && b != cr {
-		if iter.pos+1 >= len(iter.data) || iter.data[iter.pos+1] < utf8.RuneSelf {
-			iter.pos++
-			return true
-		}
+	if a := asciiLength(iter.data, iter.pos, true); a > 0 {
+		iter.pos += a
+		return true
 	}
 
 	// Fall back to UAX29 grapheme parsing
