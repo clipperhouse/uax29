@@ -30,7 +30,7 @@ func truncated[T ~string | ~[]byte](data T) int {
 // ASCII or end of data). pos must be < len(data).
 func isSingleASCII[T ~string | ~[]byte](data T, pos int) bool {
 	b := data[pos]
-	return b < utf8.RuneSelf && b != cr && (pos+1 >= len(data) || data[pos+1] < utf8.RuneSelf)
+	return b < utf8.RuneSelf && b != '\r' && (pos+1 >= len(data) || data[pos+1] < utf8.RuneSelf)
 }
 
 // SplitFunc is a bufio.SplitFunc implementation of Unicode grapheme cluster segmentation, for use with bufio.Scanner.
@@ -39,6 +39,8 @@ func isSingleASCII[T ~string | ~[]byte](data T, pos int) bool {
 var SplitFunc bufio.SplitFunc = splitFuncWithASCII
 
 func splitFuncWithASCII(data []byte, atEOF bool) (advance int, token []byte, err error) {
+	// A 1-byte buffer before EOF cannot be finalized without peeking at the next byte
+	// (e.g. a following combining mark), matching splitFunc.
 	if len(data) == 0 || (len(data) == 1 && !atEOF) {
 		return 0, nil, nil
 	}

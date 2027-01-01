@@ -40,10 +40,7 @@ type Iterator[T ~string | ~[]byte] struct {
 	AnsiEscapeSequences8Bit bool
 }
 
-const (
-	esc = 0x1B
-	cr  = 0x0D
-)
+const esc = 0x1B
 
 // Next advances the iterator to the next grapheme cluster.
 // Returns false when there are no more grapheme clusters.
