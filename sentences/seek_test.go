@@ -2,6 +2,7 @@ package sentences
 
 import (
 	"testing"
+	"unicode/utf8"
 )
 
 func TestSubsequent(t *testing.T) {
@@ -135,5 +136,15 @@ func TestSubsequent(t *testing.T) {
 				t.Errorf("more = %v, expected %v\nDescription: %s", more, tt.expectMore, tt.description)
 			}
 		})
+	}
+}
+
+func TestASCIIBreakMask(t *testing.T) {
+	for b := byte(0); b < utf8.RuneSelf; b++ {
+		got := b < 0x40 && asciiBreakMask&(1<<b) != 0
+		want := sentencesValues[b].is(_SATerm | _ParaSep | _Ignore)
+		if got != want {
+			t.Errorf("byte 0x%02x (%q): asciiBreakMask=%v, sentencesValues=%v", b, b, got, want)
+		}
 	}
 }
