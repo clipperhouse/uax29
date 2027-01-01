@@ -9,7 +9,10 @@ func (lookup property) is(properties property) bool {
 	return (lookup & properties) != 0
 }
 
-const _Ignore = _Extend
+const (
+	_Ignore  = _Extend
+	_GB6to13 = _L | _V | _LV | _LVT | _T | _ZWJ | _RegionalIndicator
+)
 
 // truncated returns the width of an incomplete encoding at the end of data:
 // the lead byte and any continuation bytes.
@@ -118,6 +121,26 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 			break
 		}
 
+		// https://unicode.org/reports/tr29/#GB9
+		// https://unicode.org/reports/tr29/#GB9a
+		if current.is(_Extend | _ZWJ | _SpacingMark) {
+			pos += w
+			continue
+		}
+
+		// https://unicode.org/reports/tr29/#GB9b
+		if last.is(_Prepend) {
+			pos += w
+			continue
+		}
+
+		// Optimization: strictly a short-circuit; none of GB6–GB8, GB9c, or
+		// GB11–GB13 can match otherwise. (GB9–GB9b above are also non-breaking
+		// rules, so checking them first does not change break decisions.)
+		if current == 0 || (!incbLinker && !last.is(_GB6to13)) {
+			break
+		}
+
 		// https://unicode.org/reports/tr29/#GB6
 		if current.is(_L|_V|_LV|_LVT) && last.is(_L) {
 			pos += w
@@ -132,24 +155,6 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 
 		// https://unicode.org/reports/tr29/#GB8
 		if current.is(_T) && last.is(_LVT|_T) {
-			pos += w
-			continue
-		}
-
-		// https://unicode.org/reports/tr29/#GB9
-		if current.is(_Extend | _ZWJ) {
-			pos += w
-			continue
-		}
-
-		// https://unicode.org/reports/tr29/#GB9a
-		if current.is(_SpacingMark) {
-			pos += w
-			continue
-		}
-
-		// https://unicode.org/reports/tr29/#GB9b
-		if last.is(_Prepend) {
 			pos += w
 			continue
 		}
