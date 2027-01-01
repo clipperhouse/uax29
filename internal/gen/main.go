@@ -39,9 +39,6 @@ func main() {
 			name: "Word",
 		},
 		{
-			name: "Phrase",
-		},
-		{
 			name: "Grapheme",
 		},
 		{
@@ -70,10 +67,6 @@ type prop struct {
 func (p prop) URL() string {
 	if p.url != "" {
 		return p.url
-	}
-
-	if p.name == "Phrase" {
-		p.name = "Word"
 	}
 
 	return fmt.Sprintf("%s/%sBreakProperty.txt", baseURL, p.name)
@@ -166,7 +159,7 @@ func (p prop) generateTrie() error {
 		return nil
 	}
 
-	if p.name == "Word" || p.name == "Phrase" || p.name == "Grapheme" {
+	if p.name == "Word" || p.name == "Grapheme" {
 		if len(extendedPictographic) == 0 {
 			panic("didn't get emoji data; make sure it's loaded first")
 		}
@@ -227,9 +220,6 @@ func (p prop) generateTests() error {
 		return nil
 	}
 	if p.name == "InCB" {
-		return nil
-	}
-	if p.name == "Phrase" {
 		return nil
 	}
 	fmt.Println(p.TestURL())
