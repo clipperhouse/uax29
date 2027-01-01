@@ -24,38 +24,23 @@ func FromBytes(b []byte) *Iterator[[]byte] {
 	}
 }
 
-// isASCIIAlphanumeric returns true if b is in [a-zA-Z0-9]
-func isASCIIAlphanumeric(b byte) bool {
-	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
-}
-
 // Next advances the iterator to the next word.
 // Returns false when there are no more words.
 func (iter *Iterator[T]) Next() bool {
-	if iter.pos >= len(iter.data) {
+	data := iter.data
+	pos := iter.pos
+	if pos >= len(data) {
 		return false
 	}
-	iter.start = iter.pos
+	iter.start = pos
 
-	// ASCII hot path: consume contiguous ASCII alphanumerics
-	// followed by ASCII space (or end of data)
-	b := iter.data[iter.pos]
-	if isASCIIAlphanumeric(b) {
-		// Consume all contiguous ASCII alphanumerics
-		end := iter.pos + 1
-		for end < len(iter.data) && isASCIIAlphanumeric(iter.data[end]) {
-			end++
-		}
-		// Check if followed by ASCII space or end of data
-		if end >= len(iter.data) || iter.data[end] == ' ' {
-			iter.pos = end
-			return true
-		}
-		// Otherwise fall through to splitFunc
+	if end, ok := asciiWordEnd(data, pos); ok {
+		iter.pos = end
+		return true
 	}
 
 	// Fall back to full word parsing
-	remaining := iter.data[iter.pos:]
+	remaining := data[pos:]
 	advance, _, err := splitFunc(remaining, true)
 	if err != nil {
 		panic(err)
@@ -63,8 +48,8 @@ func (iter *Iterator[T]) Next() bool {
 	if advance <= 0 {
 		panic("splitFunc returned a zero or negative advance")
 	}
-	iter.pos += advance
-	if iter.pos > len(iter.data) {
+	iter.pos = pos + advance
+	if iter.pos > len(data) {
 		panic("splitFunc advanced beyond end of data")
 	}
 	return true

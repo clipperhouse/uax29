@@ -26,10 +26,44 @@ func truncated[T ~string | ~[]byte](data T) int {
 	return w
 }
 
+// isASCIIAlphanumeric returns true if b is in [a-zA-Z0-9].
+func isASCIIAlphanumeric(b byte) bool {
+	return (b|0x20)-'a' <= 'z'-'a' || b-'0' <= '9'-'0'
+}
+
+// asciiWordEnd returns the end index of a leading ASCII alphanumeric word
+// starting at pos when followed by an ASCII space or end of data.
+// pos must be < len(data).
+func asciiWordEnd[T ~string | ~[]byte](data T, pos int) (int, bool) {
+	if isASCIIAlphanumeric(data[pos]) {
+		end := pos + 1
+		for end < len(data) && isASCIIAlphanumeric(data[end]) {
+			end++
+		}
+		if end >= len(data) || data[end] == ' ' {
+			return end, true
+		}
+	}
+	return 0, false
+}
+
 // SplitFunc is a bufio.SplitFunc implementation of word segmentation, for use with bufio.Scanner.
 //
 // See https://unicode.org/reports/tr29/#Word_Boundaries.
-var SplitFunc bufio.SplitFunc = splitFunc[[]byte]
+var SplitFunc bufio.SplitFunc = splitFuncWithASCII
+
+func splitFuncWithASCII(data []byte, atEOF bool) (advance int, token []byte, err error) {
+	if len(data) == 0 {
+		return 0, nil, nil
+	}
+	if end, ok := asciiWordEnd(data, 0); ok {
+		if end == len(data) && !atEOF {
+			return 0, nil, nil
+		}
+		return end, data[:end], nil
+	}
+	return splitFunc(data, atEOF)
+}
 
 func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, err error) {
 	var empty T
