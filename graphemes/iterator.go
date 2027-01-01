@@ -1,8 +1,6 @@
 package graphemes
 
 import (
-	"unicode/utf8"
-
 	"github.com/clipperhouse/uax29/v2/graphemes/ansi"
 )
 
@@ -16,6 +14,7 @@ func FromString(s string) *Iterator[string] {
 
 // FromBytes returns an iterator for the grapheme clusters in the input bytes.
 // Iterate while Next() is true, and access the grapheme via Value().
+// The input slice must not be modified while iterating.
 func FromBytes(b []byte) *Iterator[[]byte] {
 	return &Iterator[[]byte]{
 		data: b,
@@ -28,6 +27,13 @@ type Iterator[T ~string | ~[]byte] struct {
 	data  T
 	pos   int
 	start int
+	// Cached lookahead for the rune at data[nextPos:]. Fast paths that only
+	// advance pos invalidate this automatically (nextPos != pos), but anything
+	// that rewinds pos or replaces data must zero both nextPos and nextWidth
+	// (because nextPos == 0 matches pos == 0).
+	nextPos   int
+	nextProp  property
+	nextWidth int
 	// AnsiEscapeSequences treats 7-bit ANSI escape sequences (ECMA-48) as
 	// single grapheme clusters when true. The default is false.
 	//
@@ -42,54 +48,56 @@ type Iterator[T ~string | ~[]byte] struct {
 	AnsiEscapeSequences8Bit bool
 }
 
-const (
-	esc = 0x1B
-	cr  = 0x0D
-)
+const esc = 0x1B
 
 // Next advances the iterator to the next grapheme cluster.
 // Returns false when there are no more grapheme clusters.
 func (iter *Iterator[T]) Next() bool {
-	if iter.pos >= len(iter.data) {
+	data := iter.data
+	pos := iter.pos
+	if pos >= len(data) {
 		return false
 	}
-	iter.start = iter.pos
+	iter.start = pos
 
-	b := iter.data[iter.pos]
-	if iter.AnsiEscapeSequences && b == esc {
-		if a := ansi.EscapeLength(iter.data[iter.pos:]); a > 0 {
-			iter.pos += a
+	if iter.AnsiEscapeSequences && data[pos] == esc {
+		if a := ansi.EscapeLength(data[pos:]); a > 0 {
+			iter.pos = pos + a
 			return true
 		}
 	}
-	if iter.AnsiEscapeSequences8Bit && b >= 0x80 && b <= 0x9F {
-		if a := ansi.EscapeLength8Bit(iter.data[iter.pos:]); a > 0 {
-			iter.pos += a
-			return true
-		}
-	}
-
-	// ASCII hot path: any ASCII is one grapheme when next byte is ASCII or end.
-	if b < utf8.RuneSelf && b != cr {
-		if iter.pos+1 >= len(iter.data) || iter.data[iter.pos+1] < utf8.RuneSelf {
-			iter.pos++
+	if iter.AnsiEscapeSequences8Bit && data[pos] >= 0x80 && data[pos] <= 0x9F {
+		if a := ansi.EscapeLength8Bit(data[pos:]); a > 0 {
+			iter.pos = pos + a
 			return true
 		}
 	}
 
-	// Fall back to UAX29 grapheme parsing
-	remaining := iter.data[iter.pos:]
-	advance, _, err := splitFunc(remaining, true)
-	if err != nil {
-		panic(err)
+	if isSingleASCII(data, pos) {
+		iter.pos = pos + 1
+		return true
 	}
+
+	// Fall back to UAX29 grapheme parsing, reusing the cached lookahead if it
+	// matches the current byte position.
+	var firstProp property
+	var firstWidth int
+	if iter.nextPos == pos {
+		firstProp = iter.nextProp
+		firstWidth = iter.nextWidth
+	}
+	remaining := data[pos:]
+	advance, nextProp, nextWidth := split(remaining, true, firstProp, firstWidth)
 	if advance <= 0 {
-		panic("splitFunc returned a zero or negative advance")
+		panic("split returned a zero or negative advance")
 	}
-	iter.pos += advance
-	if iter.pos > len(iter.data) {
-		panic("splitFunc advanced beyond end of data")
+	iter.pos = pos + advance
+	if iter.pos > len(data) {
+		panic("split advanced beyond end of data")
 	}
+	iter.nextPos = iter.pos
+	iter.nextProp = nextProp
+	iter.nextWidth = nextWidth
 	return true
 }
 
@@ -112,6 +120,8 @@ func (iter *Iterator[T]) End() int {
 func (iter *Iterator[T]) Reset() {
 	iter.start = 0
 	iter.pos = 0
+	iter.nextPos = 0
+	iter.nextWidth = 0
 }
 
 // SetText sets the data for the iterator to operate on, and resets all state.
@@ -119,6 +129,8 @@ func (iter *Iterator[T]) SetText(data T) {
 	iter.data = data
 	iter.start = 0
 	iter.pos = 0
+	iter.nextPos = 0
+	iter.nextWidth = 0
 }
 
 // First returns the first grapheme cluster without advancing the iterator.
@@ -129,8 +141,7 @@ func (iter *Iterator[T]) First() T {
 
 	// Use a copy to leverage Next()'s ASCII optimization
 	cp := *iter
-	cp.pos = 0
-	cp.start = 0
+	cp.Reset()
 	cp.Next()
 	return cp.Value()
 }

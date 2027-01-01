@@ -100,6 +100,16 @@ func collectBytes(t *testing.T, data []byte, ansi7, ansi8 bool) [][]byte {
 		}
 		all = append(all, tok)
 		prevEnd = iter.End()
+
+		if len(all) == 1 {
+			midFirst := iter.First()
+			if !bytes.Equal(midFirst, all[0]) {
+				t.Fatalf("mid-iteration First()=%x != %x", midFirst, all[0])
+			}
+			if iter.Start() != 0 || iter.End() != prevEnd {
+				t.Fatalf("mid-iteration First() mutated state: start=%d end=%d, want 0..%d", iter.Start(), iter.End(), prevEnd)
+			}
+		}
 	}
 
 	if prevEnd != len(data) {
@@ -114,23 +124,55 @@ func collectBytes(t *testing.T, data []byte, ansi7, ansi8 bool) [][]byte {
 		t.Fatalf("First()=%x != first token %x", first, all[0])
 	}
 
-	// Verify Reset and SetText don't leak state
+	// Verify mid-iteration Reset doesn't leak cached lookahead state
 	iter.Reset()
-	if iter.Next() {
-		if len(all) == 0 || !bytes.Equal(iter.Value(), all[0]) {
-			t.Fatalf("after Reset(), first token=%x, want %x", iter.Value(), all[0])
+	mid := len(all)/2 + 1
+	for i := 0; i < mid && iter.Next(); i++ {
+	}
+	iter.Reset()
+	i := 0
+	for iter.Next() {
+		if i >= len(all) {
+			t.Fatalf("after Reset(), produced more tokens than initial pass (%d)", len(all))
 		}
-	} else if len(all) != 0 {
-		t.Fatal("after Reset(), Next() returned false on non-empty input")
+		if !bytes.Equal(iter.Value(), all[i]) {
+			t.Fatalf("after Reset(), token[%d]=%x, want %x", i, iter.Value(), all[i])
+		}
+		i++
+	}
+	if i != len(all) {
+		t.Fatalf("after Reset(), produced %d tokens, want %d", i, len(all))
 	}
 
-	iter.SetText(data)
-	if iter.Next() {
-		if len(all) == 0 || !bytes.Equal(iter.Value(), all[0]) {
-			t.Fatalf("after SetText(), first token=%x, want %x", iter.Value(), all[0])
+	// Verify mid-iteration SetText with different input doesn't leak cached state
+	iter.Reset()
+	for i := 0; i < mid && iter.Next(); i++ {
+	}
+	var other []byte
+	if len(all) > 1 {
+		other = make([]byte, 0, len(data))
+		for j := len(all) - 1; j >= 0; j-- {
+			other = append(other, all[j]...)
 		}
-	} else if len(all) != 0 {
-		t.Fatal("after SetText(), Next() returned false on non-empty input")
+	} else {
+		other = []byte("\r\n\u0301a")
+	}
+	iter.SetText(other)
+	fresh := graphemes.FromBytes(other)
+	fresh.AnsiEscapeSequences = ansi7
+	fresh.AnsiEscapeSequences8Bit = ansi8
+	for j := 0; ; j++ {
+		gotNext := iter.Next()
+		wantNext := fresh.Next()
+		if gotNext != wantNext {
+			t.Fatalf("after SetText(), Next()=%v != fresh %v at token %d", gotNext, wantNext, j)
+		}
+		if !gotNext {
+			break
+		}
+		if !bytes.Equal(iter.Value(), fresh.Value()) {
+			t.Fatalf("after SetText(), token[%d]=%x, want %x", j, iter.Value(), fresh.Value())
+		}
 	}
 
 	return all

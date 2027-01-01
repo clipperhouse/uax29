@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"charm.land/xunicode/word"
 	"github.com/blevesearch/segment"
 	"github.com/clipperhouse/uax29/v2/testdata"
 	"github.com/clipperhouse/uax29/v2/words"
@@ -66,6 +67,20 @@ func BenchmarkWordsMultilingual(b *testing.B) {
 			sink = total
 		}
 	})
+
+	b.Run("charm.land/xunicode", func(b *testing.B) {
+		b.SetBytes(int64(len(data)))
+		b.ReportAllocs()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			total := 0
+			seg := word.NewSegmenter(data)
+			for seg.Next() {
+				total += len(seg.Bytes())
+			}
+			sink = total
+		}
+	})
 }
 
 func BenchmarkWordsASCII(b *testing.B) {
@@ -111,6 +126,20 @@ func BenchmarkWordsASCII(b *testing.B) {
 			for len(rest) > 0 {
 				w, rest, state = uniseg.FirstWordInString(rest, state)
 				total += len(w)
+			}
+			sink = total
+		}
+	})
+
+	b.Run("charm.land/xunicode", func(b *testing.B) {
+		b.SetBytes(int64(len(asciiBytes)))
+		b.ReportAllocs()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			total := 0
+			seg := word.NewSegmenter(asciiBytes)
+			for seg.Next() {
+				total += len(seg.Bytes())
 			}
 			sink = total
 		}

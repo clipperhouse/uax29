@@ -2,6 +2,7 @@ package sentences
 
 import (
 	"bufio"
+	"unicode/utf8"
 )
 
 // is determines if lookup intersects propert(ies)
@@ -44,6 +45,26 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 	var lastExIgnoreClose property
 	var lastExIgnoreSpClose property
 	var lastExIgnoreParaSepSpClose property
+
+	// ASCII hot path: skip contiguous ASCII bytes that cannot trigger a break
+	// or be ignored (so backing up 1 byte preserves "last" / SB7 context).
+	for pos < len(data) {
+		b := data[pos]
+		if b >= utf8.RuneSelf || sentencesValues[b].is(_SATerm|_ParaSep|_Ignore) {
+			break
+		}
+		pos++
+	}
+	if pos == len(data) {
+		if !atEOF {
+			return 0, empty, nil
+		}
+		return pos, data[:pos], nil
+	}
+	// If we skipped any ASCII, back up one so the loop below has "last" context.
+	if pos > 0 {
+		pos--
+	}
 
 	// Rules are usually of the form Cat1 × Cat2; "current" refers to the first property
 	// to the right of the ×, from which we look back or forward

@@ -2,6 +2,7 @@ package graphemes
 
 import (
 	"bufio"
+	"unicode/utf8"
 )
 
 // is determines if lookup intersects propert(ies)
@@ -24,15 +25,42 @@ func truncated[T ~string | ~[]byte](data T) int {
 	return w
 }
 
+// isSingleASCII reports whether data[pos:] starts with an unambiguous
+// single-byte ASCII grapheme cluster (any ASCII byte except CR, followed by
+// ASCII or end of data). pos must be < len(data).
+func isSingleASCII[T ~string | ~[]byte](data T, pos int) bool {
+	b := data[pos]
+	return b < utf8.RuneSelf && b != '\r' && (pos+1 >= len(data) || data[pos+1] < utf8.RuneSelf)
+}
+
 // SplitFunc is a bufio.SplitFunc implementation of Unicode grapheme cluster segmentation, for use with bufio.Scanner.
 //
 // See https://unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries.
-var SplitFunc bufio.SplitFunc = splitFunc[[]byte]
+var SplitFunc bufio.SplitFunc = splitFunc
 
-func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, err error) {
-	var empty T
+func splitFunc(data []byte, atEOF bool) (advance int, token []byte, err error) {
+	// A 1-byte buffer before EOF cannot be finalized without peeking at the next byte
+	// (e.g. a following combining mark), matching split.
+	if len(data) == 0 || (len(data) == 1 && !atEOF) {
+		return 0, nil, nil
+	}
+	if isSingleASCII(data, 0) {
+		return 1, data[:1], nil
+	}
+	advance, _, _ = split(data, atEOF, 0, 0)
+	if advance == 0 {
+		return 0, nil, nil
+	}
+	return advance, data[:advance], nil
+}
+
+// split finds the next grapheme cluster boundary in data.
+// If firstWidth > 0, (firstProp, firstWidth) is the cached lookup of the first
+// rune in data. When a break occurs before end of data, nextProp and nextWidth
+// hold the lookup of the rune starting at data[advance:].
+func split[T ~string | ~[]byte](data T, atEOF bool, firstProp property, firstWidth int) (advance int, nextProp property, nextWidth int) {
 	if len(data) == 0 {
-		return 0, empty, nil
+		return 0, 0, 0
 	}
 
 	// These vars are stateful across loop iterations
@@ -48,14 +76,17 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 	// Rules are usually of the form Cat1 × Cat2; "current" refers to the first property
 	// to the right of the ×, from which we look back or forward
 
-	current, w := lookup(data[pos:])
+	current, w := firstProp, firstWidth
 	if w == 0 {
-		if !atEOF {
-			// Rune extends past current data, request more
-			return 0, empty, nil
+		current, w = lookup(data[pos:])
+		if w == 0 {
+			if !atEOF {
+				// Rune extends past current data, request more
+				return 0, 0, 0
+			}
+			// Incomplete rune, treat as invalid UTF-8
+			w = truncated(data[pos:])
 		}
-		// Incomplete rune, treat as invalid UTF-8
-		w = truncated(data[pos:])
 	}
 
 	// https://unicode.org/reports/tr29/#GB1
@@ -68,11 +99,11 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		if eot {
 			if !atEOF {
 				// Token extends past current data, request more
-				return 0, empty, nil
+				return 0, 0, 0
 			}
 
 			// https://unicode.org/reports/tr29/#GB2
-			break
+			return pos, 0, 0
 		}
 
 		/*
@@ -98,7 +129,7 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		if w == 0 {
 			if !atEOF {
 				// Rune extends past current data, request more
-				return 0, empty, nil
+				return 0, 0, 0
 			}
 			// Incomplete rune, treat as invalid UTF-8
 			w = truncated(data[pos:])
@@ -188,6 +219,6 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		break
 	}
 
-	// Return token
-	return pos, data[:pos], nil
+	// Return token and cached lookahead for the rune at data[pos:]
+	return pos, current, w
 }
