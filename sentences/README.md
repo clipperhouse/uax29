@@ -80,13 +80,13 @@ goarch: arm64
 pkg: github.com/clipperhouse/uax29/sentences/comparative
 cpu: Apple M2
 
-BenchmarkSentencesMultilingual/clipperhouse/uax29-8      122404 ns/op    285.63 MB/s    0 B/op    0 allocs/op
-BenchmarkSentencesMultilingual/charm.land/xunicode-8     105300 ns/op    332.02 MB/s    0 B/op    0 allocs/op
-BenchmarkSentencesMultilingual/rivo/uniseg-8             478351 ns/op     73.09 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesMultilingual/clipperhouse/uax29-8       59685 ns/op    585.77 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesMultilingual/charm.land/xunicode-8     105529 ns/op    331.30 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesMultilingual/rivo/uniseg-8             476138 ns/op     73.43 MB/s    0 B/op    0 allocs/op
 
-BenchmarkSentencesASCII/clipperhouse/uax29-8              67149 ns/op    454.96 MB/s    0 B/op    0 allocs/op
-BenchmarkSentencesASCII/charm.land/xunicode-8             58090 ns/op    525.91 MB/s    0 B/op    0 allocs/op
-BenchmarkSentencesASCII/rivo/uniseg-8                    670621 ns/op     45.55 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesASCII/clipperhouse/uax29-8              40219 ns/op    759.58 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesASCII/charm.land/xunicode-8             57984 ns/op    526.87 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesASCII/rivo/uniseg-8                    665603 ns/op     45.90 MB/s    0 B/op    0 allocs/op
 ```
 
 ### Invalid inputs
