@@ -266,6 +266,40 @@ func TestASCIIOptimization(t *testing.T) {
 			input:    "A中B中C.",
 			expected: []string{"A中B中C."},
 		},
+
+		// Non-ASCII SB7 context from fast scan
+		{
+			name:     "non-ASCII lower before ATerm Upper",
+			input:    "é.B",
+			expected: []string{"é.B"},
+		},
+		{
+			name:     "non-ASCII upper before ATerm Upper",
+			input:    "É.B",
+			expected: []string{"É.B"},
+		},
+		{
+			name:     "combining mark before ATerm Upper preserves prev",
+			input:    "a\u0301.B",
+			expected: []string{"a\u0301.B"},
+		},
+		{
+			name:     "non-ASCII lower before ATerm space Upper breaks",
+			input:    "é. B",
+			expected: []string{"é. ", "B"},
+		},
+
+		// SB8a re-entry into fast scan
+		{
+			name:     "SB8a SContinue followed by combining mark and ATerm Upper",
+			input:    "A!,\u0301.B",
+			expected: []string{"A!,\u0301.", "B"},
+		},
+		{
+			name:     "SB8a SContinue rebuilds SB7 context on re-entry",
+			input:    "Wow!,A.B. Next",
+			expected: []string{"Wow!,A.B. ", "Next"},
+		},
 	}
 
 	for _, tt := range tests {
