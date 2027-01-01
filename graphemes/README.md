@@ -106,11 +106,11 @@ goarch: arm64
 pkg: github.com/clipperhouse/uax29/graphemes/comparative
 cpu: Apple M2
 
-BenchmarkGraphemesMixed/clipperhouse/uax29-8      136974 ns/op    255.25 MB/s    0 B/op    0 allocs/op
-BenchmarkGraphemesMixed/rivo/uniseg-8             527022 ns/op     66.34 MB/s    0 B/op    0 allocs/op
+BenchmarkGraphemesMixed/clipperhouse/uax29-8      112236 ns/op    311.51 MB/s    0 B/op    0 allocs/op
+BenchmarkGraphemesMixed/rivo/uniseg-8             522735 ns/op     66.88 MB/s    0 B/op    0 allocs/op
 
-BenchmarkGraphemesASCII/clipperhouse/uax29-8        9929 ns/op    453.22 MB/s    0 B/op    0 allocs/op
-BenchmarkGraphemesASCII/rivo/uniseg-8              49400 ns/op     91.09 MB/s    0 B/op    0 allocs/op
+BenchmarkGraphemesASCII/clipperhouse/uax29-8        9375 ns/op    480.01 MB/s    0 B/op    0 allocs/op
+BenchmarkGraphemesASCII/rivo/uniseg-8              50106 ns/op     89.81 MB/s    0 B/op    0 allocs/op
 ```
 
 ### Invalid inputs

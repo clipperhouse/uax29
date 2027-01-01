@@ -80,11 +80,11 @@ goarch: arm64
 pkg: github.com/clipperhouse/uax29/sentences/comparative
 cpu: Apple M2
 
-BenchmarkSentencesMultilingual/clipperhouse/uax29-8      139594 ns/op    250.45 MB/s    0 B/op    0 allocs/op
-BenchmarkSentencesMultilingual/rivo/uniseg-8             466096 ns/op     75.01 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesMultilingual/clipperhouse/uax29-8      120735 ns/op    289.58 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesMultilingual/rivo/uniseg-8             477807 ns/op     73.17 MB/s    0 B/op    0 allocs/op
 
-BenchmarkSentencesASCII/clipperhouse/uax29-8              81742 ns/op    373.74 MB/s    0 B/op    0 allocs/op
-BenchmarkSentencesASCII/rivo/uniseg-8                    651399 ns/op     46.90 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesASCII/clipperhouse/uax29-8              67117 ns/op    455.17 MB/s    0 B/op    0 allocs/op
+BenchmarkSentencesASCII/rivo/uniseg-8                    669186 ns/op     45.65 MB/s    0 B/op    0 allocs/op
 ```
 
 ### Invalid inputs
