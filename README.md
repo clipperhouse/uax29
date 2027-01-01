@@ -1,10 +1,8 @@
-This package tokenizes (splits) words, phrases, sentences and graphemes, based on [Unicode text segmentation](https://unicode.org/reports/tr29/) (UAX #29), for Unicode 18. Details and usage are in the respective packages:
+This package tokenizes (splits) words, sentences and graphemes, based on [Unicode text segmentation](https://unicode.org/reports/tr29/) (UAX #29), for Unicode 18. Details and usage are in the respective packages:
 
 [uax29/graphemes](https://github.com/clipperhouse/uax29/tree/master/graphemes)
 
 [uax29/words](https://github.com/clipperhouse/uax29/tree/master/words)
-
-[uax29/phrases](https://github.com/clipperhouse/uax29/tree/master/phrases)
 
 [uax29/sentences](https://github.com/clipperhouse/uax29/tree/master/sentences)
 
@@ -14,11 +12,11 @@ Any time our code operates on individual words, we are tokenizing. Often, we do 
 
 ### Uses
 
-The uax29 module has 4 tokenizers. In decreasing granularity: sentences → phrases → words → graphemes. Words and graphemes are the most common uses.
+The uax29 module has 3 tokenizers. In decreasing granularity: sentences → words → graphemes. Words and graphemes are the most common uses.
 
 You might use `words` for inverted indexes, full-text search, TF-IDF, BM25, embeddings, etc.
 
-If you're doing embeddings, the definition of “meaningful unit” will depend on your application. You might choose sentences, phrases, words, or a combination.
+If you're doing embeddings, the definition of “meaningful unit” will depend on your application. You might choose sentences, words, or a combination.
 
 ### Conformance
 

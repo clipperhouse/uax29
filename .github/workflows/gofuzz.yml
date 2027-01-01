@@ -10,7 +10,7 @@ jobs:
   all:
     strategy:
         matrix:
-          package: [words, sentences, graphemes, phrases]
+          package: [words, sentences, graphemes]
           fuzzer: [FuzzValidShort, FuzzValidLong, FuzzInvalid]
           include:
             - package: graphemes
