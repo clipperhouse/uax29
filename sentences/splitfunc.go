@@ -2,6 +2,7 @@ package sentences
 
 import (
 	"bufio"
+	"unicode/utf8"
 )
 
 // is determines if lookup intersects propert(ies)
@@ -25,11 +26,6 @@ func truncated[T ~string | ~[]byte](data T) int {
 	return w
 }
 
-// isASCIIAlphanumericOrSpace returns true if b is in [a-zA-Z0-9 ].
-func isASCIIAlphanumericOrSpace(b byte) bool {
-	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == ' '
-}
-
 // SplitFunc is a bufio.SplitFunc implementation of sentence segmentation, for use with bufio.Scanner.
 //
 // See https://unicode.org/reports/tr29/#Sentence_Boundaries.
@@ -50,9 +46,13 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 	var lastExIgnoreSpClose property
 	var lastExIgnoreParaSepSpClose property
 
-	// ASCII hot path: skip contiguous ASCII alphanumerics and spaces.
-	// These characters never trigger sentence breaks by themselves.
-	for pos < len(data) && isASCIIAlphanumericOrSpace(data[pos]) {
+	// ASCII hot path: skip contiguous ASCII bytes that cannot trigger a break
+	// or be ignored (so backing up 1 byte preserves "last" / SB7 context).
+	for pos < len(data) {
+		b := data[pos]
+		if b >= utf8.RuneSelf || sentencesValues[b].is(_SATerm|_ParaSep|_Ignore) {
+			break
+		}
 		pos++
 	}
 	if pos == len(data) {
