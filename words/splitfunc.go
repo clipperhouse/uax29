@@ -129,9 +129,9 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 			continue
 		}
 
-		// None of WB6–WB16 can match unless both current and lastExIgnore
-		// have a participating property (e.g., breaks immediately on spaces,
-		// punctuation, and ideographs).
+		// Optimization: strictly a short-circuit; none of WB6–WB16 can match
+		// unless both current and lastExIgnore have a participating property
+		// (e.g., breaks immediately on spaces, punctuation, and ideographs).
 		if !current.is(_WB6to16) || !lastExIgnore.is(_WB6to16) {
 			break
 		}
