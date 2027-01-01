@@ -34,6 +34,10 @@ func (iter *Iterator[T]) Next() bool {
 	}
 	iter.start = pos
 
+	if end, ok := asciiSpaceEnd(data, pos); ok {
+		iter.pos = end
+		return true
+	}
 	if end, ok := asciiWordEnd(data, pos); ok {
 		iter.pos = end
 		return true

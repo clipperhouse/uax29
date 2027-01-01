@@ -2,6 +2,7 @@ package words
 
 import (
 	"bufio"
+	"unicode/utf8"
 )
 
 // is determines if lookup intersects propert(ies)
@@ -47,6 +48,22 @@ func asciiWordEnd[T ~string | ~[]byte](data T, pos int) (int, bool) {
 	return 0, false
 }
 
+// asciiSpaceEnd returns the end index of a leading run of ASCII spaces
+// starting at pos when followed by a non-space ASCII byte or end of data.
+// pos must be < len(data).
+func asciiSpaceEnd[T ~string | ~[]byte](data T, pos int) (int, bool) {
+	if data[pos] == ' ' {
+		end := pos + 1
+		for end < len(data) && data[end] == ' ' {
+			end++
+		}
+		if end >= len(data) || data[end] < utf8.RuneSelf {
+			return end, true
+		}
+	}
+	return 0, false
+}
+
 // SplitFunc is a bufio.SplitFunc implementation of word segmentation, for use with bufio.Scanner.
 //
 // See https://unicode.org/reports/tr29/#Word_Boundaries.
@@ -56,7 +73,15 @@ func splitFuncWithASCII(data []byte, atEOF bool) (advance int, token []byte, err
 	if len(data) == 0 {
 		return 0, nil, nil
 	}
+	if end, ok := asciiSpaceEnd(data, 0); ok {
+		// If spaces reach the end before EOF, more spaces or combining marks may follow.
+		if end == len(data) && !atEOF {
+			return 0, nil, nil
+		}
+		return end, data[:end], nil
+	}
 	if end, ok := asciiWordEnd(data, 0); ok {
+		// If alphanumerics reach the end before EOF, the word may continue in the next chunk.
 		if end == len(data) && !atEOF {
 			return 0, nil, nil
 		}
