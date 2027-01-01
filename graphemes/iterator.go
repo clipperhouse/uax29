@@ -1,6 +1,8 @@
 package graphemes
 
 import (
+	"unicode/utf8"
+
 	"github.com/clipperhouse/uax29/v2/graphemes/ansi"
 )
 
@@ -53,11 +55,20 @@ const esc = 0x1B
 // Next advances the iterator to the next grapheme cluster.
 // Returns false when there are no more grapheme clusters.
 func (iter *Iterator[T]) Next() bool {
-	data := iter.data
-	pos := iter.pos
-	if pos >= len(data) {
+	if pos := iter.pos; uint(pos) < uint(len(iter.data)) {
+		if b := iter.data[pos]; b < utf8.RuneSelf && b != '\r' && b != esc {
+			if next := pos + 1; next >= len(iter.data) || iter.data[next] < utf8.RuneSelf {
+				iter.start = pos
+				iter.pos = next
+				return true
+			}
+		}
+	} else {
 		return false
 	}
+
+	data := iter.data
+	pos := iter.pos
 	iter.start = pos
 
 	if iter.AnsiEscapeSequences && data[pos] == esc {
@@ -71,11 +82,6 @@ func (iter *Iterator[T]) Next() bool {
 			iter.pos = pos + a
 			return true
 		}
-	}
-
-	if isSingleASCII(data, pos) {
-		iter.pos = pos + 1
-		return true
 	}
 
 	// Fall back to UAX29 grapheme parsing, reusing the cached lookahead if it
