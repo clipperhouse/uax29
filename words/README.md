@@ -82,13 +82,15 @@ goarch: arm64
 pkg: github.com/clipperhouse/uax29/words/comparative
 cpu: Apple M2
 
-BenchmarkWordsMultilingual/clipperhouse/uax29-8       107545 ns/op    325.09 MB/s    0 B/op    0 allocs/op
-BenchmarkWordsMultilingual/rivo/uniseg-8              456216 ns/op     76.63 MB/s    0 B/op    0 allocs/op
-BenchmarkWordsMultilingual/blevesearch/segment-8      588020 ns/op     59.46 MB/s    0 B/op    0 allocs/op
+BenchmarkWordsMultilingual/clipperhouse/uax29-8       108059 ns/op    323.54 MB/s    0 B/op    0 allocs/op
+BenchmarkWordsMultilingual/charm.land/xunicode-8      154332 ns/op    226.54 MB/s    0 B/op    0 allocs/op
+BenchmarkWordsMultilingual/rivo/uniseg-8              460693 ns/op     75.89 MB/s    0 B/op    0 allocs/op
+BenchmarkWordsMultilingual/blevesearch/segment-8      590772 ns/op     59.18 MB/s    0 B/op    0 allocs/op
 
-BenchmarkWordsASCII/clipperhouse/uax29-8               90473 ns/op    700.76 MB/s    0 B/op    0 allocs/op
-BenchmarkWordsASCII/rivo/uniseg-8                    1292480 ns/op     49.05 MB/s    0 B/op    0 allocs/op
-BenchmarkWordsASCII/blevesearch/segment-8            1369252 ns/op     46.30 MB/s    0 B/op    0 allocs/op
+BenchmarkWordsASCII/clipperhouse/uax29-8               90476 ns/op    700.74 MB/s    0 B/op    0 allocs/op
+BenchmarkWordsASCII/charm.land/xunicode-8             210537 ns/op    301.14 MB/s    0 B/op    0 allocs/op
+BenchmarkWordsASCII/rivo/uniseg-8                    1280840 ns/op     49.50 MB/s    0 B/op    0 allocs/op
+BenchmarkWordsASCII/blevesearch/segment-8            1368767 ns/op     46.32 MB/s    0 B/op    0 allocs/op
 ```
 
 ### Invalid inputs

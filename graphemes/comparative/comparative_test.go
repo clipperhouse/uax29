@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"charm.land/xunicode/grapheme"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/clipperhouse/uax29/v2/graphemes"
 	"github.com/clipperhouse/uax29/v2/testdata"
@@ -51,11 +52,26 @@ func BenchmarkGraphemesMixed(b *testing.B) {
 			sink = total
 		}
 	})
+
+	b.Run("charm.land/xunicode", func(b *testing.B) {
+		b.SetBytes(n)
+		b.ReportAllocs()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			total := 0
+			seg := grapheme.NewSegmenter(data)
+			for seg.Next() {
+				total += len(seg.Bytes())
+			}
+			sink = total
+		}
+	})
 }
 
 func BenchmarkGraphemesASCII(b *testing.B) {
 	// Pure ASCII text - should benefit from ASCII hot path
 	ascii := strings.Repeat("The quick brown fox jumps over the lazy dog. ", 100)
+	asciiBytes := []byte(ascii)
 	n := int64(len(ascii))
 
 	b.Run("clipperhouse/uax29", func(b *testing.B) {
@@ -84,6 +100,20 @@ func BenchmarkGraphemesASCII(b *testing.B) {
 			for len(rest) > 0 {
 				cluster, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
 				total += len(cluster)
+			}
+			sink = total
+		}
+	})
+
+	b.Run("charm.land/xunicode", func(b *testing.B) {
+		b.SetBytes(n)
+		b.ReportAllocs()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			total := 0
+			seg := grapheme.NewSegmenter(asciiBytes)
+			for seg.Next() {
+				total += len(seg.Bytes())
 			}
 			sink = total
 		}

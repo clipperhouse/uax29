@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"charm.land/xunicode/sentence"
 	"github.com/clipperhouse/uax29/v2/sentences"
 	"github.com/clipperhouse/uax29/v2/testdata"
 	"github.com/rivo/uniseg"
@@ -58,9 +59,25 @@ func BenchmarkSentencesMultilingual(b *testing.B) {
 			sink = total
 		}
 	})
+
+	b.Run("charm.land/xunicode", func(b *testing.B) {
+		b.SetBytes(int64(len(data)))
+		b.ReportAllocs()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			total := 0
+			seg := sentence.NewSegmenter(data)
+			for seg.Next() {
+				total += len(seg.Bytes())
+			}
+			sink = total
+		}
+	})
 }
 
 func BenchmarkSentencesASCII(b *testing.B) {
+	asciiBytes := []byte(asciiProse)
+
 	b.Run("clipperhouse/uax29", func(b *testing.B) {
 		b.SetBytes(int64(len(asciiProse)))
 		b.ReportAllocs()
@@ -87,6 +104,20 @@ func BenchmarkSentencesASCII(b *testing.B) {
 			for len(rest) > 0 {
 				s, rest, state = uniseg.FirstSentenceInString(rest, state)
 				total += len(s)
+			}
+			sink = total
+		}
+	})
+
+	b.Run("charm.land/xunicode", func(b *testing.B) {
+		b.SetBytes(int64(len(asciiBytes)))
+		b.ReportAllocs()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			total := 0
+			seg := sentence.NewSegmenter(asciiBytes)
+			for seg.Next() {
+				total += len(seg.Bytes())
 			}
 			sink = total
 		}
