@@ -14,6 +14,9 @@ const (
 	_SATerm  = _STerm | _ATerm
 	_ParaSep = _Sep | _CR | _LF
 	_Ignore  = _Extend | _Format
+	// Bitmask of ASCII bytes (< 0x40) that have _SATerm or _ParaSep in
+	// sentencesValues. No ASCII byte >= 0x40 has _SATerm, _ParaSep, or _Ignore.
+	asciiBreakMask uint64 = 1<<'\n' | 1<<'\r' | 1<<'!' | 1<<'.' | 1<<'?'
 )
 
 // truncated returns the width of an incomplete encoding at the end of data:
@@ -39,6 +42,9 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 
 	// These vars are stateful across loop iterations
 	var pos int
+	var prev property
+	var current property
+	var w int
 	var lastExIgnore property     // "last excluding ignored categories"
 	var lastLastExIgnore property // "last one before that"
 	var lastExIgnoreSp property
@@ -46,41 +52,76 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 	var lastExIgnoreSpClose property
 	var lastExIgnoreParaSepSpClose property
 
-	// ASCII hot path: skip contiguous ASCII bytes that cannot trigger a break
-	// or be ignored (so backing up 1 byte preserves "last" / SB7 context).
+	// Fast scan: when not following an SATerm or ParaSep, no break rule can fire
+	// until we encounter an SATerm or ParaSep rune. We only track the most recent
+	// non-Ignore property (prev) in case an ATerm triggers SB7.
+fastScan:
 	for pos < len(data) {
 		b := data[pos]
-		if b >= utf8.RuneSelf || sentencesValues[b].is(_SATerm|_ParaSep|_Ignore) {
-			break
+		if b < utf8.RuneSelf {
+			startPos := pos
+			for {
+				if b >= 0x40 || asciiBreakMask&(1<<b) == 0 {
+					pos++
+					if pos >= len(data) {
+						if !atEOF {
+							return 0, empty, nil
+						}
+						return pos, data[:pos], nil
+					}
+					b = data[pos]
+					if b < utf8.RuneSelf {
+						continue
+					}
+					prev = sentencesValues[data[pos-1]]
+					break
+				}
+				if pos > startPos {
+					prev = sentencesValues[data[pos-1]]
+				}
+				current = sentencesValues[b]
+				w = 1
+				goto enterSlow
+			}
 		}
-		pos++
-	}
-	if pos == len(data) {
-		if !atEOF {
-			return 0, empty, nil
+
+		p, sz := lookup(data[pos:])
+		if sz == 0 {
+			if !atEOF {
+				// Rune extends past current data, request more
+				return 0, empty, nil
+			}
+			// Incomplete rune, treat as invalid UTF-8
+			sz = truncated(data[pos:])
 		}
-		return pos, data[:pos], nil
-	}
-	// If we skipped any ASCII, back up one so the loop below has "last" context.
-	if pos > 0 {
-		pos--
+		if p.is(_SATerm | _ParaSep) {
+			current = p
+			w = sz
+			goto enterSlow
+		}
+		if !p.is(_Ignore) {
+			prev = p
+		}
+		pos += sz
 	}
 
+	if !atEOF {
+		return 0, empty, nil
+	}
+	return pos, data[:pos], nil
+
+enterSlow:
 	// Rules are usually of the form Cat1 × Cat2; "current" refers to the first property
 	// to the right of the ×, from which we look back or forward
-
-	current, w := lookup(data[pos:])
-	if w == 0 {
-		if !atEOF {
-			// Rune extends past current data, request more
-			return 0, empty, nil
-		}
-		// Incomplete rune, treat as invalid UTF-8
-		w = truncated(data[pos:])
-	}
+	lastExIgnore = prev
+	lastLastExIgnore = 0
+	lastExIgnoreSp = 0
+	lastExIgnoreClose = 0
+	lastExIgnoreSpClose = 0
+	lastExIgnoreParaSepSpClose = 0
 
 	// https://unicode.org/reports/tr29/#SB1
-	// Start of text always advances
+	// Start of text (or the SATerm/ParaSep just matched) always advances
 	pos += w
 
 	for {
@@ -160,13 +201,15 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		// https://unicode.org/reports/tr29/#SB6
 		if current.is(_Numeric) && lastExIgnore.is(_ATerm) {
 			pos += w
-			continue
+			prev = current
+			goto fastScan
 		}
 
 		// https://unicode.org/reports/tr29/#SB7
 		if current.is(_Upper) && lastExIgnore.is(_ATerm) && lastLastExIgnore.is(_Upper|_Lower) {
 			pos += w
-			continue
+			prev = current
+			goto fastScan
 		}
 
 		// https://unicode.org/reports/tr29/#SB8
@@ -209,6 +252,10 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		// https://unicode.org/reports/tr29/#SB8a
 		if current.is(_SContinue|_SATerm) && lastExIgnoreSpClose.is(_SATerm) {
 			pos += w
+			if !current.is(_SATerm) {
+				prev = current
+				goto fastScan
+			}
 			continue
 		}
 
@@ -234,6 +281,10 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 
 		// https://unicode.org/reports/tr29/#SB998
 		pos += w
+		if !current.is(_SATerm | _ParaSep | _Ignore | _Close | _Sp) {
+			prev = current
+			goto fastScan
+		}
 	}
 
 	// Return token
