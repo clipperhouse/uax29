@@ -25,10 +25,12 @@ jobs:
             fuzzer: FuzzEscapeLength8Bit
     runs-on: ubuntu-latest
     steps:
-    - name: Set up Go
-      uses: actions/setup-go@v7
     - name: Check out code
       uses: actions/checkout@v7
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        cache: false
     - name: Compute fuzz cache key and path
       id: fuzzcache
       run: |
