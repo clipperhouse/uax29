@@ -5,25 +5,56 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  schedule:
+    # Twice weekly to keep the 7-day fuzz cache warm and run continuous fuzzing
+    - cron: '0 6 * * 1,4'
+  workflow_dispatch:
 
 jobs:
   all:
     strategy:
-        matrix:
-          package: [words, sentences, graphemes]
-          fuzzer: [FuzzIterator, FuzzStreaming]
-          include:
-            - package: graphemes
-              fuzzer: FuzzANSIOptions
-            - package: graphemes/ansi
-              fuzzer: FuzzEscapeLength
-            - package: graphemes/ansi
-              fuzzer: FuzzEscapeLength8Bit
+      matrix:
+        package: [words, sentences, graphemes]
+        fuzzer: [FuzzIterator, FuzzStreaming]
+        include:
+          - package: graphemes
+            fuzzer: FuzzANSIOptions
+          - package: graphemes/ansi
+            fuzzer: FuzzEscapeLength
+          - package: graphemes/ansi
+            fuzzer: FuzzEscapeLength8Bit
     runs-on: ubuntu-latest
     steps:
     - name: Set up Go
       uses: actions/setup-go@v6
     - name: Check out code
       uses: actions/checkout@v6
+    - name: Compute fuzz cache path
+      id: fuzzcache
+      run: |
+        dir="$(go env GOCACHE)/fuzz/github.com/clipperhouse/uax29/v2/${{ matrix.package }}/${{ matrix.fuzzer }}"
+        mkdir -p "$dir"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+    - name: Restore fuzz cache
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ steps.fuzzcache.outputs.dir }}
+        key: fuzz-${{ runner.os }}-${{ steps.fuzzcache.outputs.month }}-${{ matrix.package }}-${{ matrix.fuzzer }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          fuzz-${{ runner.os }}-${{ steps.fuzzcache.outputs.month }}-${{ matrix.package }}-${{ matrix.fuzzer }}-
     - name: ${{ matrix.package }}.${{ matrix.fuzzer }}
       run: go test -fuzz='^${{ matrix.fuzzer }}$' -fuzztime=60s -fuzzminimizetime=2s github.com/clipperhouse/uax29/v2/${{ matrix.package }}
+    - name: Check fuzz cache contents
+      if: github.ref == 'refs/heads/master'
+      id: checkcache
+      run: |
+        if [ -n "$(ls -A "${{ steps.fuzzcache.outputs.dir }}")" ]; then
+          echo "nonempty=true" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Save fuzz cache
+      if: github.ref == 'refs/heads/master' && steps.checkcache.outputs.nonempty == 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ steps.fuzzcache.outputs.dir }}
+        key: fuzz-${{ runner.os }}-${{ steps.fuzzcache.outputs.month }}-${{ matrix.package }}-${{ matrix.fuzzer }}-${{ github.run_id }}-${{ github.run_attempt }}
