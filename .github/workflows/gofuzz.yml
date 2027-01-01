@@ -29,20 +29,22 @@ jobs:
       uses: actions/setup-go@v6
     - name: Check out code
       uses: actions/checkout@v6
-    - name: Compute fuzz cache path
+    - name: Compute fuzz cache key and path
       id: fuzzcache
       run: |
         dir="$(go env GOCACHE)/fuzz/github.com/clipperhouse/uax29/v2/${{ matrix.package }}/${{ matrix.fuzzer }}"
         mkdir -p "$dir"
+        prefix="fuzz-${{ runner.os }}-$(date -u +%Y-%m)-${{ matrix.package }}-${{ matrix.fuzzer }}-"
         echo "dir=$dir" >> "$GITHUB_OUTPUT"
-        echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+        echo "key=${prefix}${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
     - name: Restore fuzz cache
       uses: actions/cache/restore@v4
       with:
         path: ${{ steps.fuzzcache.outputs.dir }}
-        key: fuzz-${{ runner.os }}-${{ steps.fuzzcache.outputs.month }}-${{ matrix.package }}-${{ matrix.fuzzer }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: ${{ steps.fuzzcache.outputs.key }}
         restore-keys: |
-          fuzz-${{ runner.os }}-${{ steps.fuzzcache.outputs.month }}-${{ matrix.package }}-${{ matrix.fuzzer }}-
+          ${{ steps.fuzzcache.outputs.prefix }}
     - name: ${{ matrix.package }}.${{ matrix.fuzzer }}
       run: go test -fuzz='^${{ matrix.fuzzer }}$' -fuzztime=60s -fuzzminimizetime=2s github.com/clipperhouse/uax29/v2/${{ matrix.package }}
     - name: Check fuzz cache contents
@@ -57,4 +59,4 @@ jobs:
       uses: actions/cache/save@v4
       with:
         path: ${{ steps.fuzzcache.outputs.dir }}
-        key: fuzz-${{ runner.os }}-${{ steps.fuzzcache.outputs.month }}-${{ matrix.package }}-${{ matrix.fuzzer }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: ${{ steps.fuzzcache.outputs.key }}
