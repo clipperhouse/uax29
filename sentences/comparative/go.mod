@@ -11,5 +11,5 @@ require (
 
 require (
 	charm.land/xunicode v0.0.0-20260310120343-e34c6fc66641
-	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 )
