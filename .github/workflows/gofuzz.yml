@@ -11,7 +11,7 @@ jobs:
     strategy:
         matrix:
           package: [words, sentences, graphemes]
-          fuzzer: [FuzzValidShort, FuzzValidLong, FuzzInvalid]
+          fuzzer: [FuzzIterator, FuzzStreaming]
           include:
             - package: graphemes
               fuzzer: FuzzANSIOptions
