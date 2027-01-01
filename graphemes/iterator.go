@@ -14,6 +14,7 @@ func FromString(s string) *Iterator[string] {
 
 // FromBytes returns an iterator for the grapheme clusters in the input bytes.
 // Iterate while Next() is true, and access the grapheme via Value().
+// The input slice must not be modified while iterating.
 func FromBytes(b []byte) *Iterator[[]byte] {
 	return &Iterator[[]byte]{
 		data: b,
