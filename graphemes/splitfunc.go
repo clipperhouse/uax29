@@ -25,24 +25,12 @@ func truncated[T ~string | ~[]byte](data T) int {
 	return w
 }
 
-// asciiLength returns 1 if data[pos:] starts with an unambiguous single-byte ASCII
-// grapheme cluster (any ASCII byte except CR, followed by ASCII or EOF).
-// If data[pos:] is a single non-CR ASCII byte and !atEOF, it returns -1 to
-// signal that more data is needed before deciding. Otherwise it returns 0.
-// pos must be < len(data).
-func asciiLength[T ~string | ~[]byte](data T, pos int, atEOF bool) int {
-	if b := data[pos]; b < utf8.RuneSelf && b != cr {
-		if pos+1 < len(data) {
-			if data[pos+1] < utf8.RuneSelf {
-				return 1
-			}
-		} else if atEOF {
-			return 1
-		} else {
-			return -1
-		}
-	}
-	return 0
+// isSingleASCII reports whether data[pos:] starts with an unambiguous
+// single-byte ASCII grapheme cluster (any ASCII byte except CR, followed by
+// ASCII or end of data). pos must be < len(data).
+func isSingleASCII[T ~string | ~[]byte](data T, pos int) bool {
+	b := data[pos]
+	return b < utf8.RuneSelf && b != cr && (pos+1 >= len(data) || data[pos+1] < utf8.RuneSelf)
 }
 
 // SplitFunc is a bufio.SplitFunc implementation of Unicode grapheme cluster segmentation, for use with bufio.Scanner.
@@ -51,13 +39,11 @@ func asciiLength[T ~string | ~[]byte](data T, pos int, atEOF bool) int {
 var SplitFunc bufio.SplitFunc = splitFuncWithASCII
 
 func splitFuncWithASCII(data []byte, atEOF bool) (advance int, token []byte, err error) {
-	if len(data) == 0 {
+	if len(data) == 0 || (len(data) == 1 && !atEOF) {
 		return 0, nil, nil
 	}
-	if a := asciiLength(data, 0, atEOF); a > 0 {
-		return a, data[:a], nil
-	} else if a < 0 {
-		return 0, nil, nil
+	if isSingleASCII(data, 0) {
+		return 1, data[:1], nil
 	}
 	return splitFunc(data, atEOF)
 }

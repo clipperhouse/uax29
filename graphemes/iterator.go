@@ -48,32 +48,33 @@ const (
 // Next advances the iterator to the next grapheme cluster.
 // Returns false when there are no more grapheme clusters.
 func (iter *Iterator[T]) Next() bool {
-	if iter.pos >= len(iter.data) {
+	data := iter.data
+	pos := iter.pos
+	if pos >= len(data) {
 		return false
 	}
-	iter.start = iter.pos
+	iter.start = pos
 
-	b := iter.data[iter.pos]
-	if iter.AnsiEscapeSequences && b == esc {
-		if a := ansi.EscapeLength(iter.data[iter.pos:]); a > 0 {
-			iter.pos += a
+	if iter.AnsiEscapeSequences && data[pos] == esc {
+		if a := ansi.EscapeLength(data[pos:]); a > 0 {
+			iter.pos = pos + a
 			return true
 		}
 	}
-	if iter.AnsiEscapeSequences8Bit && b >= 0x80 && b <= 0x9F {
-		if a := ansi.EscapeLength8Bit(iter.data[iter.pos:]); a > 0 {
-			iter.pos += a
+	if iter.AnsiEscapeSequences8Bit && data[pos] >= 0x80 && data[pos] <= 0x9F {
+		if a := ansi.EscapeLength8Bit(data[pos:]); a > 0 {
+			iter.pos = pos + a
 			return true
 		}
 	}
 
-	if a := asciiLength(iter.data, iter.pos, true); a > 0 {
-		iter.pos += a
+	if isSingleASCII(data, pos) {
+		iter.pos = pos + 1
 		return true
 	}
 
 	// Fall back to UAX29 grapheme parsing
-	remaining := iter.data[iter.pos:]
+	remaining := data[pos:]
 	advance, _, err := splitFunc(remaining, true)
 	if err != nil {
 		panic(err)
@@ -81,8 +82,8 @@ func (iter *Iterator[T]) Next() bool {
 	if advance <= 0 {
 		panic("splitFunc returned a zero or negative advance")
 	}
-	iter.pos += advance
-	if iter.pos > len(iter.data) {
+	iter.pos = pos + advance
+	if iter.pos > len(data) {
 		panic("splitFunc advanced beyond end of data")
 	}
 	return true
