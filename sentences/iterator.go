@@ -23,11 +23,6 @@ type Iterator[T ~string | ~[]byte] struct {
 	start int
 }
 
-// isASCIIAlphanumericOrSpace returns true if b is in [a-zA-Z0-9 ]
-func isASCIIAlphanumericOrSpace(b byte) bool {
-	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == ' '
-}
-
 // Next advances the iterator to the next sentence.
 // Returns false when there are no more sentences.
 func (iter *Iterator[T]) Next() bool {
@@ -36,23 +31,6 @@ func (iter *Iterator[T]) Next() bool {
 	}
 	iter.start = iter.pos
 
-	// ASCII hot path: skip contiguous ASCII alphanumerics and spaces
-	// These characters never trigger sentence breaks by themselves
-	for iter.pos < len(iter.data) && isASCIIAlphanumericOrSpace(iter.data[iter.pos]) {
-		iter.pos++
-	}
-
-	// If we consumed all remaining data, we're done
-	if iter.pos >= len(iter.data) {
-		return true
-	}
-
-	// If we skipped any ASCII, back up one so splitfunc has "last" context
-	if iter.pos > iter.start {
-		iter.pos--
-	}
-
-	// Defer to splitfunc for the rest
 	remaining := iter.data[iter.pos:]
 	advance, _, err := splitFunc(remaining, true)
 	if err != nil {
@@ -102,7 +80,7 @@ func (iter *Iterator[T]) First() T {
 		return iter.data
 	}
 
-	// Use a copy to leverage Next()'s ASCII optimization
+	// Use a copy to avoid mutating the iterator
 	cp := *iter
 	cp.pos = 0
 	cp.start = 0

@@ -25,6 +25,11 @@ func truncated[T ~string | ~[]byte](data T) int {
 	return w
 }
 
+// isASCIIAlphanumericOrSpace returns true if b is in [a-zA-Z0-9 ].
+func isASCIIAlphanumericOrSpace(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == ' '
+}
+
 // SplitFunc is a bufio.SplitFunc implementation of sentence segmentation, for use with bufio.Scanner.
 //
 // See https://unicode.org/reports/tr29/#Sentence_Boundaries.
@@ -44,6 +49,22 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 	var lastExIgnoreClose property
 	var lastExIgnoreSpClose property
 	var lastExIgnoreParaSepSpClose property
+
+	// ASCII hot path: skip contiguous ASCII alphanumerics and spaces.
+	// These characters never trigger sentence breaks by themselves.
+	for pos < len(data) && isASCIIAlphanumericOrSpace(data[pos]) {
+		pos++
+	}
+	if pos == len(data) {
+		if !atEOF {
+			return 0, empty, nil
+		}
+		return pos, data[:pos], nil
+	}
+	// If we skipped any ASCII, back up one so the loop below has "last" context.
+	if pos > 0 {
+		pos--
+	}
 
 	// Rules are usually of the form Cat1 × Cat2; "current" refers to the first property
 	// to the right of the ×, from which we look back or forward
