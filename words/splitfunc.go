@@ -67,9 +67,9 @@ func asciiSpaceEnd[T ~string | ~[]byte](data T, pos int) (int, bool) {
 // SplitFunc is a bufio.SplitFunc implementation of word segmentation, for use with bufio.Scanner.
 //
 // See https://unicode.org/reports/tr29/#Word_Boundaries.
-var SplitFunc bufio.SplitFunc = splitFuncWithASCII
+var SplitFunc bufio.SplitFunc = splitFunc
 
-func splitFuncWithASCII(data []byte, atEOF bool) (advance int, token []byte, err error) {
+func splitFunc(data []byte, atEOF bool) (advance int, token []byte, err error) {
 	if len(data) == 0 {
 		return 0, nil, nil
 	}
@@ -87,13 +87,20 @@ func splitFuncWithASCII(data []byte, atEOF bool) (advance int, token []byte, err
 		}
 		return end, data[:end], nil
 	}
-	return splitFunc(data, atEOF)
+	advance, _, _ = split(data, atEOF, 0, 0)
+	if advance == 0 {
+		return 0, nil, nil
+	}
+	return advance, data[:advance], nil
 }
 
-func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, err error) {
-	var empty T
+// split finds the next word boundary in data.
+// If firstWidth > 0, (firstProp, firstWidth) is the cached lookup of the first
+// rune in data. When a break occurs before end of data, nextProp and nextWidth
+// hold the lookup of the rune starting at data[advance:].
+func split[T ~string | ~[]byte](data T, atEOF bool, firstProp property, firstWidth int) (advance int, nextProp property, nextWidth int) {
 	if len(data) == 0 {
-		return 0, empty, nil
+		return 0, 0, 0
 	}
 
 	// These vars are stateful across loop iterations
@@ -105,14 +112,17 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 	// Rules are usually of the form Cat1 × Cat2; "current" refers to the first property
 	// to the right of the ×, from which we look back or forward
 
-	current, w := lookup(data[pos:])
+	current, w := firstProp, firstWidth
 	if w == 0 {
-		if !atEOF {
-			// Rune extends past current data, request more
-			return 0, empty, nil
+		current, w = lookup(data[pos:])
+		if w == 0 {
+			if !atEOF {
+				// Rune extends past current data, request more
+				return 0, 0, 0
+			}
+			// Incomplete rune, treat as invalid UTF-8
+			w = truncated(data[pos:])
 		}
-		// Incomplete rune, treat as invalid UTF-8
-		w = truncated(data[pos:])
 	}
 
 	// https://unicode.org/reports/tr29/#WB1
@@ -125,11 +135,11 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		if eot {
 			if !atEOF {
 				// Token extends past current data, request more
-				return 0, empty, nil
+				return 0, 0, 0
 			}
 
 			// https://unicode.org/reports/tr29/#WB2
-			break
+			return pos, 0, 0
 		}
 
 		// Remember previous properties to avoid lookups/lookbacks
@@ -143,7 +153,7 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		if w == 0 {
 			if !atEOF {
 				// Rune extends past current data, request more
-				return 0, empty, nil
+				return 0, 0, 0
 			}
 			// Incomplete rune, treat as invalid UTF-8
 			w = truncated(data[pos:])
@@ -205,7 +215,7 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 
 			if more {
 				// Token extends past current data, request more
-				return 0, empty, nil
+				return 0, 0, 0
 			}
 
 			found := advance != notfound
@@ -233,7 +243,7 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 
 			if more {
 				// Token extends past current data, request more
-				return 0, empty, nil
+				return 0, 0, 0
 			}
 
 			found := advance != notfound
@@ -261,7 +271,7 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 
 			if more {
 				// Token extends past current data, request more
-				return 0, empty, nil
+				return 0, 0, 0
 			}
 
 			if advance != notfound {
@@ -305,5 +315,5 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		break
 	}
 
-	return pos, data[:pos], nil
+	return pos, current, w
 }
