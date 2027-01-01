@@ -26,6 +26,13 @@ type Iterator[T ~string | ~[]byte] struct {
 	data  T
 	pos   int
 	start int
+	// Cached lookahead for the rune at data[nextPos:]. Fast paths that only
+	// advance pos invalidate this automatically (nextPos != pos), but anything
+	// that rewinds pos or replaces data must zero both nextPos and nextWidth
+	// (because nextPos == 0 matches pos == 0).
+	nextPos   int
+	nextProp  property
+	nextWidth int
 	// AnsiEscapeSequences treats 7-bit ANSI escape sequences (ECMA-48) as
 	// single grapheme clusters when true. The default is false.
 	//
@@ -70,19 +77,26 @@ func (iter *Iterator[T]) Next() bool {
 		return true
 	}
 
-	// Fall back to UAX29 grapheme parsing
-	remaining := data[pos:]
-	advance, _, err := splitFunc(remaining, true)
-	if err != nil {
-		panic(err)
+	// Fall back to UAX29 grapheme parsing, reusing the cached lookahead if it
+	// matches the current byte position.
+	var firstProp property
+	var firstWidth int
+	if iter.nextPos == pos {
+		firstProp = iter.nextProp
+		firstWidth = iter.nextWidth
 	}
+	remaining := data[pos:]
+	advance, nextProp, nextWidth := split(remaining, true, firstProp, firstWidth)
 	if advance <= 0 {
-		panic("splitFunc returned a zero or negative advance")
+		panic("split returned a zero or negative advance")
 	}
 	iter.pos = pos + advance
 	if iter.pos > len(data) {
-		panic("splitFunc advanced beyond end of data")
+		panic("split advanced beyond end of data")
 	}
+	iter.nextPos = iter.pos
+	iter.nextProp = nextProp
+	iter.nextWidth = nextWidth
 	return true
 }
 
@@ -105,6 +119,8 @@ func (iter *Iterator[T]) End() int {
 func (iter *Iterator[T]) Reset() {
 	iter.start = 0
 	iter.pos = 0
+	iter.nextPos = 0
+	iter.nextWidth = 0
 }
 
 // SetText sets the data for the iterator to operate on, and resets all state.
@@ -112,6 +128,8 @@ func (iter *Iterator[T]) SetText(data T) {
 	iter.data = data
 	iter.start = 0
 	iter.pos = 0
+	iter.nextPos = 0
+	iter.nextWidth = 0
 }
 
 // First returns the first grapheme cluster without advancing the iterator.
@@ -122,8 +140,7 @@ func (iter *Iterator[T]) First() T {
 
 	// Use a copy to leverage Next()'s ASCII optimization
 	cp := *iter
-	cp.pos = 0
-	cp.start = 0
+	cp.Reset()
 	cp.Next()
 	return cp.Value()
 }
