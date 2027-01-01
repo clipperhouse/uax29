@@ -51,31 +51,26 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 		var w int
 	scan:
 		for pos < len(data) {
-			b := data[pos]
-			if b < utf8.RuneSelf {
+			if data[pos] < utf8.RuneSelf {
 				startPos := pos
-				for {
-					if b >= 0x40 || asciiBreakMask&(1<<b) == 0 {
-						pos++
-						if pos >= len(data) {
-							if !atEOF {
-								return 0, empty, nil
-							}
-							return pos, data[:pos], nil
-						}
-						b = data[pos]
-						if b < utf8.RuneSelf {
-							continue
-						}
+				for pos < len(data) {
+					b := data[pos]
+					if b >= utf8.RuneSelf {
 						prev = sentencesValues[data[pos-1]]
 						break
 					}
-					if pos > startPos {
-						prev = sentencesValues[data[pos-1]]
+					if b < 0x40 && asciiBreakMask&(1<<b) != 0 {
+						if pos > startPos {
+							prev = sentencesValues[data[pos-1]]
+						}
+						current = sentencesValues[b]
+						w = 1
+						break scan
 					}
-					current = sentencesValues[b]
-					w = 1
-					break scan
+					pos++
+				}
+				if pos >= len(data) {
+					break
 				}
 			}
 
@@ -164,12 +159,6 @@ func splitFunc[T ~string | ~[]byte](data T, atEOF bool) (advance int, token T, e
 				}
 				// Incomplete rune, treat as invalid UTF-8
 				w = truncated(data[pos:])
-			}
-
-			// Optimization: no rule can possibly apply
-			if current|last == 0 { // i.e. both are zero
-				pos += w
-				continue
 			}
 
 			// https://unicode.org/reports/tr29/#SB3
